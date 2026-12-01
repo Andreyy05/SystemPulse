@@ -1,0 +1,330 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720" fill="none">
+  <defs>
+    <linearGradient id="cpuArea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ramArea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="amberArea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FBBF24" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#FBBF24" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="cyanArea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#22D3EE" stop-opacity="0"/>
+    </linearGradient>
+    <style>
+      .sans { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+      .mono { font-family: "JetBrains Mono", "SF Mono", Consolas, monospace; font-variant-numeric: tabular-nums; }
+    </style>
+  </defs>
+
+  <!-- Window Shell -->
+  <rect x="0.5" y="0.5" width="1199" height="719" rx="14" fill="#09090B" stroke="#27272A"/>
+
+  <!-- Top Native Titlebar + App Header -->
+  <rect x="1" y="1" width="1198" height="54" rx="13" fill="#09090B"/>
+  <line x1="1" y1="55" x2="1199" y2="55" stroke="#27272A"/>
+
+  <!-- Logo Badge -->
+  <rect x="24" y="14" width="28" height="28" rx="7" fill="#121215" stroke="#27272A"/>
+  <path d="M29 28 H34 L36.5 21 L40 34 L42.5 25 L44.5 28 H47" stroke="#34D399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="62" y="26" class="sans" font-size="13" font-weight="600" fill="#F4F4F5">WORKSTATION-PRO</text>
+  <text x="62" y="40" class="sans" font-size="10.5" fill="#71717A">SysPulse Desktop</text>
+
+  <!-- OS & Uptime Pills -->
+  <rect x="202" y="18" width="142" height="22" rx="6" fill="#121215" stroke="#27272A"/>
+  <text x="213" y="33" class="sans" font-size="11" fill="#A1A1AA">Windows 11 · x86_64</text>
+
+  <rect x="352" y="18" width="108" height="22" rx="6" fill="#121215" stroke="#27272A"/>
+  <text x="364" y="33" class="mono" font-size="11" fill="#A1A1AA">up 4d 14h 28m</text>
+
+  <!-- Live Indicator + Interval Switcher + Pause + Settings -->
+  <circle cx="812" cy="29" r="3.5" fill="#34D399"/>
+  <text x="822" y="33" class="sans" font-size="11" fill="#A1A1AA">Live</text>
+  <text x="848" y="33" class="mono" font-size="11" fill="#52525B">· 3ms</text>
+
+  <rect x="896" y="15" width="136" height="28" rx="8" fill="#121215" stroke="#27272A"/>
+  <text x="909" y="33" class="mono" font-size="11" fill="#71717A">500ms</text>
+  <rect x="954" y="18" width="36" height="22" rx="5" fill="#27272A"/>
+  <text x="965" y="33" class="mono" font-size="11" fill="#F4F4F5">1s</text>
+  <text x="1003" y="33" class="mono" font-size="11" fill="#71717A">2s</text>
+
+  <rect x="1042" y="15" width="76" height="28" rx="8" fill="#121215" stroke="#27272A"/>
+  <text x="1065" y="33" class="sans" font-size="11.5" fill="#D4D4D8">Pause</text>
+
+  <rect x="1128" y="15" width="28" height="28" rx="8" fill="#121215" stroke="#27272A"/>
+  <circle cx="1142" cy="29" r="4.5" stroke="#A1A1AA" stroke-width="1.5"/>
+
+  <!-- KPI ROW (4 Cards) -->
+  <!-- Card 1: CPU -->
+  <g transform="translate(24, 72)">
+    <rect width="276" height="148" rx="12" fill="#121215" stroke="#27272A"/>
+    <text x="16" y="26" class="sans" font-size="12" font-weight="500" fill="#A1A1AA">CPU Usage</text>
+    <circle cx="256" cy="22" r="3.5" fill="#34D399"/>
+    <text x="16" y="60" class="mono" font-size="28" font-weight="700" fill="#34D399">24.8</text>
+    <text x="88" y="60" class="mono" font-size="13" fill="#71717A">%</text>
+    <text x="16" y="79" class="sans" font-size="11.5" fill="#71717A">8 cores · 4.65 GHz</text>
+    <rect x="16" y="90" width="244" height="4" rx="2" fill="#27272A"/>
+    <rect x="16" y="90" width="61" height="4" rx="2" fill="#34D399"/>
+    <path d="M16 124 C52 120, 76 108, 108 114 C140 120, 168 102, 202 109 C226 114, 244 106, 260 108 L260 130 L16 130 Z" fill="url(#cpuArea)"/>
+    <path d="M16 124 C52 120, 76 108, 108 114 C140 120, 168 102, 202 109 C226 114, 244 106, 260 108" stroke="#34D399" stroke-width="1.6"/>
+    <text x="16" y="141" class="sans" font-size="10.5" fill="#52525B">AMD Ryzen 7 7800X3D 8-Core</text>
+  </g>
+
+  <!-- Card 2: Memory -->
+  <g transform="translate(316, 72)">
+    <rect width="276" height="148" rx="12" fill="#121215" stroke="#27272A"/>
+    <text x="16" y="26" class="sans" font-size="12" font-weight="500" fill="#A1A1AA">Memory</text>
+    <circle cx="256" cy="22" r="3.5" fill="#FBBF24"/>
+    <text x="16" y="60" class="mono" font-size="28" font-weight="700" fill="#FBBF24">72.4</text>
+    <text x="88" y="60" class="mono" font-size="13" fill="#71717A">%</text>
+    <text x="16" y="79" class="mono" font-size="11.5" fill="#71717A">23.2 GB / 32.0 GB</text>
+    <rect x="16" y="90" width="244" height="4" rx="2" fill="#27272A"/>
+    <rect x="16" y="90" width="177" height="4" rx="2" fill="#FBBF24"/>
+    <path d="M16 114 C64 113, 104 111, 148 109 C192 107, 226 106, 260 105 L260 130 L16 130 Z" fill="url(#amberArea)"/>
+    <path d="M16 114 C64 113, 104 111, 148 109 C192 107, 226 106, 260 105" stroke="#FBBF24" stroke-width="1.6"/>
+    <text x="16" y="141" class="mono" font-size="10.5" fill="#52525B">Swap 1.4 GB / 8.0 GB (18%)</text>
+  </g>
+
+  <!-- Card 3: Primary Disk -->
+  <g transform="translate(608, 72)">
+    <rect width="276" height="148" rx="12" fill="#121215" stroke="#27272A"/>
+    <text x="16" y="26" class="sans" font-size="12" font-weight="500" fill="#A1A1AA">Primary Disk (C:\)</text>
+    <circle cx="256" cy="22" r="3.5" fill="#34D399"/>
+    <text x="16" y="60" class="mono" font-size="28" font-weight="700" fill="#34D399">58.2</text>
+    <text x="88" y="60" class="mono" font-size="13" fill="#71717A">%</text>
+    <text x="16" y="79" class="mono" font-size="11.5" fill="#71717A">582.0 GB / 1.0 TB</text>
+    <rect x="16" y="90" width="244" height="4" rx="2" fill="#27272A"/>
+    <rect x="16" y="90" width="142" height="4" rx="2" fill="#34D399"/>
+    <path d="M16 115 L260 115 L260 130 L16 130 Z" fill="url(#cpuArea)"/>
+    <path d="M16 115 L260 115" stroke="#34D399" stroke-width="1.6"/>
+    <text x="16" y="141" class="mono" font-size="10.5" fill="#52525B">418.0 GB free · NTFS (SSD)</text>
+  </g>
+
+  <!-- Card 4: Network Throughput -->
+  <g transform="translate(900, 72)">
+    <rect width="276" height="148" rx="12" fill="#121215" stroke="#27272A"/>
+    <text x="16" y="26" class="sans" font-size="12" font-weight="500" fill="#A1A1AA">Network Throughput</text>
+    <circle cx="256" cy="22" r="3.5" fill="#34D399"/>
+    <text x="16" y="60" class="mono" font-size="26" font-weight="700" fill="#34D399">18.4 MB/s</text>
+    <text x="16" y="79" class="mono" font-size="11.5" fill="#34D399">↓ 18.4 MB/s</text>
+    <text x="112" y="79" class="mono" font-size="11.5" fill="#22D3EE">↑ 2.1 MB/s</text>
+    <path d="M16 125 C48 122, 82 98, 118 112 C154 126, 188 94, 224 104 C242 108, 250 100, 260 102 L260 130 L16 130 Z" fill="url(#cyanArea)"/>
+    <path d="M16 125 C48 122, 82 98, 118 112 C154 126, 188 94, 224 104 C242 108, 250 100, 260 102" stroke="#22D3EE" stroke-width="1.6"/>
+    <text x="16" y="141" class="mono" font-size="10.5" fill="#52525B">Total ↓ 42.8 GB · ↑ 6.3 GB</text>
+  </g>
+
+  <!-- 60s CHARTS ROW -->
+  <!-- Left Panel: CPU Load History -->
+  <g transform="translate(24, 236)">
+    <rect width="568" height="224" rx="12" fill="#121215" stroke="#27272A"/>
+    <line x1="0" y1="38" x2="568" y2="38" stroke="#27272A"/>
+    <text x="16" y="24" class="sans" font-size="12.5" font-weight="600" fill="#D4D4D8">CPU Load History</text>
+    <text x="424" y="24" class="mono" font-size="10.5" fill="#FB7185">alert ≥ 85%</text>
+    <text x="504" y="24" class="mono" font-size="10.5" fill="#71717A">60s window</text>
+
+    <!-- Grid + Threshold -->
+    <line x1="16" y1="62" x2="552" y2="62" stroke="#FB7185" stroke-opacity="0.45" stroke-dasharray="5 4"/>
+    <line x1="16" y1="88" x2="552" y2="88" stroke="#27272A" stroke-dasharray="3 5"/>
+    <line x1="16" y1="120" x2="552" y2="120" stroke="#27272A" stroke-dasharray="3 5"/>
+    <line x1="16" y1="152" x2="552" y2="152" stroke="#27272A" stroke-dasharray="3 5"/>
+
+    <path d="M16 152 C68 148, 112 126, 164 134 C216 142, 262 104, 314 118 C366 132, 412 112, 464 124 C500 132, 526 118, 552 122 L552 168 L16 168 Z" fill="url(#cpuArea)"/>
+    <path d="M16 152 C68 148, 112 126, 164 134 C216 142, 262 104, 314 118 C366 132, 412 112, 464 124 C500 132, 526 118, 552 122" stroke="#34D399" stroke-width="1.8"/>
+
+    <!-- Per-Core Mini Strip -->
+    <line x1="16" y1="178" x2="552" y2="178" stroke="#27272A"/>
+    <g transform="translate(16, 188)">
+      <rect x="0" y="0" width="62" height="24" rx="4" fill="#09090B" stroke="#27272A"/>
+      <text x="6" y="11" class="mono" font-size="9.5" fill="#71717A">C0</text>
+      <text x="36" y="11" class="mono" font-size="9.5" fill="#34D399">31%</text>
+      <rect x="6" y="16" width="50" height="3" rx="1.5" fill="#27272A"/><rect x="6" y="16" width="16" height="3" rx="1.5" fill="#34D399"/>
+
+      <rect x="68" y="0" width="62" height="24" rx="4" fill="#09090B" stroke="#27272A"/>
+      <text x="74" y="11" class="mono" font-size="9.5" fill="#71717A">C1</text>
+      <text x="104" y="11" class="mono" font-size="9.5" fill="#34D399">19%</text>
+      <rect x="74" y="16" width="50" height="3" rx="1.5" fill="#27272A"/><rect x="74" y="16" width="10" height="3" rx="1.5" fill="#34D399"/>
+
+      <rect x="136" y="0" width="62" height="24" rx="4" fill="#09090B" stroke="#27272A"/>
+      <text x="142" y="11" class="mono" font-size="9.5" fill="#71717A">C2</text>
+      <text x="172" y="11" class="mono" font-size="9.5" fill="#34D399">42%</text>
+      <rect x="142" y="16" width="50" height="3" rx="1.5" fill="#27272A"/><rect x="142" y="16" width="21" height="3" rx="1.5" fill="#34D399"/>
+
+      <rect x="204" y="0" width="62" height="24" rx="4" fill="#09090B" stroke="#27272A"/>
+      <text x="210" y="11" class="mono" font-size="9.5" fill="#71717A">C3</text>
+      <text x="240" y="11" class="mono" font-size="9.5" fill="#34D399">28%</text>
+      <rect x="210" y="16" width="50" height="3" rx="1.5" fill="#27272A"/><rect x="210" y="16" width="14" height="3" rx="1.5" fill="#34D399"/>
+
+      <rect x="272" y="0" width="62" height="24" rx="4" fill="#09090B" stroke="#27272A"/>
+      <text x="278" y="11" class="mono" font-size="9.5" fill="#71717A">C4</text>
+      <text x="308" y="11" class="mono" font-size="9.5" fill="#34D399">15%</text>
+      <rect x="278" y="16" width="50" height="3" rx="1.5" fill="#27272A"/><rect x="278" y="16" width="8" height="3" rx="1.5" fill="#34D399"/>
+
+      <rect x="340" y="0" width="62" height="24" rx="4" fill="#09090B" stroke="#27272A"/>
+      <text x="346" y="11" class="mono" font-size="9.5" fill="#71717A">C5</text>
+      <text x="376" y="11" class="mono" font-size="9.5" fill="#34D399">22%</text>
+      <rect x="346" y="16" width="50" height="3" rx="1.5" fill="#27272A"/><rect x="346" y="16" width="11" height="3" rx="1.5" fill="#34D399"/>
+
+      <rect x="408" y="0" width="62" height="24" rx="4" fill="#09090B" stroke="#27272A"/>
+      <text x="414" y="11" class="mono" font-size="9.5" fill="#71717A">C6</text>
+      <text x="444" y="11" class="mono" font-size="9.5" fill="#34D399">26%</text>
+      <rect x="414" y="16" width="50" height="3" rx="1.5" fill="#27272A"/><rect x="414" y="16" width="13" height="3" rx="1.5" fill="#34D399"/>
+
+      <rect x="476" y="0" width="60" height="24" rx="4" fill="#09090B" stroke="#27272A"/>
+      <text x="482" y="11" class="mono" font-size="9.5" fill="#71717A">C7</text>
+      <text x="512" y="11" class="mono" font-size="9.5" fill="#34D399">16%</text>
+      <rect x="482" y="16" width="48" height="3" rx="1.5" fill="#27272A"/><rect x="482" y="16" width="8" height="3" rx="1.5" fill="#34D399"/>
+    </g>
+  </g>
+
+  <!-- Right Panel: Memory & Swap History -->
+  <g transform="translate(608, 236)">
+    <rect width="568" height="224" rx="12" fill="#121215" stroke="#27272A"/>
+    <line x1="0" y1="38" x2="568" y2="38" stroke="#27272A"/>
+    <text x="16" y="24" class="sans" font-size="12.5" font-weight="600" fill="#D4D4D8">Memory &amp; Swap History</text>
+    <circle cx="408" cy="20" r="3" fill="#38BDF8"/><text x="416" y="24" class="mono" font-size="10.5" fill="#38BDF8">RAM</text>
+    <circle cx="454" cy="20" r="3" fill="#A78BFA"/><text x="462" y="24" class="mono" font-size="10.5" fill="#A78BFA">Swap</text>
+    <text x="504" y="24" class="mono" font-size="10.5" fill="#71717A">60s window</text>
+
+    <line x1="16" y1="58" x2="552" y2="58" stroke="#FB7185" stroke-opacity="0.45" stroke-dasharray="5 4"/>
+    <line x1="16" y1="88" x2="552" y2="88" stroke="#27272A" stroke-dasharray="3 5"/>
+    <line x1="16" y1="120" x2="552" y2="120" stroke="#27272A" stroke-dasharray="3 5"/>
+    <line x1="16" y1="152" x2="552" y2="152" stroke="#27272A" stroke-dasharray="3 5"/>
+
+    <path d="M16 96 C120 94, 224 91, 328 89 C418 87, 488 85, 552 84 L552 168 L16 168 Z" fill="url(#ramArea)"/>
+    <path d="M16 96 C120 94, 224 91, 328 89 C418 87, 488 85, 552 84" stroke="#38BDF8" stroke-width="1.8"/>
+    <path d="M16 151 C180 150, 360 149, 552 149" stroke="#A78BFA" stroke-width="1.5"/>
+
+    <line x1="16" y1="178" x2="552" y2="178" stroke="#27272A"/>
+    <g transform="translate(16, 186)" class="mono" font-size="10.5">
+      <rect x="0" y="0" width="128" height="26" rx="4" fill="#09090B" stroke="#27272A"/>
+      <text x="8" y="11" font-size="9" fill="#71717A">Used RAM</text><text x="68" y="18" fill="#E4E4E7">23.2 GB</text>
+      <rect x="136" y="0" width="128" height="26" rx="4" fill="#09090B" stroke="#27272A"/>
+      <text x="144" y="11" font-size="9" fill="#71717A">Available</text><text x="208" y="18" fill="#E4E4E7">8.8 GB</text>
+      <rect x="272" y="0" width="128" height="26" rx="4" fill="#09090B" stroke="#27272A"/>
+      <text x="280" y="11" font-size="9" fill="#71717A">Total RAM</text><text x="340" y="18" fill="#E4E4E7">32.0 GB</text>
+      <rect x="408" y="0" width="128" height="26" rx="4" fill="#09090B" stroke="#27272A"/>
+      <text x="416" y="11" font-size="9" fill="#71717A">Swap Used</text><text x="476" y="18" fill="#E4E4E7">1.4 GB</text>
+    </g>
+  </g>
+
+  <!-- BOTTOM ROW: Storage + Top Processes -->
+  <!-- Storage Panel -->
+  <g transform="translate(24, 476)">
+    <rect width="460" height="220" rx="12" fill="#121215" stroke="#27272A"/>
+    <line x1="0" y1="38" x2="460" y2="38" stroke="#27272A"/>
+    <text x="16" y="24" class="sans" font-size="12.5" font-weight="600" fill="#D4D4D8">Storage</text>
+    <text x="394" y="24" class="mono" font-size="10.5" fill="#71717A">2 volumes</text>
+
+    <!-- Drive C -->
+    <text x="16" y="64" class="mono" font-size="12" font-weight="600" fill="#E4E4E7">C:\</text>
+    <text x="48" y="64" class="sans" font-size="11.5" fill="#71717A">NVMe System</text>
+    <rect x="132" y="52" width="44" height="16" rx="4" fill="#09090B" stroke="#27272A"/>
+    <text x="139" y="63" class="sans" font-size="9.5" fill="#A1A1AA">system</text>
+    <text x="404" y="64" class="mono" font-size="12" font-weight="600" fill="#34D399">58.2%</text>
+    <rect x="16" y="74" width="428" height="6" rx="3" fill="#27272A"/>
+    <rect x="16" y="74" width="249" height="6" rx="3" fill="#34D399"/>
+    <text x="16" y="95" class="mono" font-size="10.5" fill="#71717A">582.0 GB / 1.0 TB</text>
+    <text x="298" y="95" class="mono" font-size="10.5" fill="#71717A">NTFS · SSD · 418.0 GB free</text>
+
+    <!-- Drive D -->
+    <text x="16" y="134" class="mono" font-size="12" font-weight="600" fill="#E4E4E7">D:\</text>
+    <text x="48" y="134" class="sans" font-size="11.5" fill="#71717A">Workspace SSD</text>
+    <text x="404" y="134" class="mono" font-size="12" font-weight="600" fill="#FBBF24">78.5%</text>
+    <rect x="16" y="144" width="428" height="6" rx="3" fill="#27272A"/>
+    <rect x="16" y="144" width="336" height="6" rx="3" fill="#FBBF24"/>
+    <text x="16" y="165" class="mono" font-size="10.5" fill="#71717A">1.57 TB / 2.0 TB</text>
+    <text x="298" y="165" class="mono" font-size="10.5" fill="#71717A">NTFS · SSD · 430.0 GB free</text>
+
+    <!-- Thermal Sensor Pill Strip -->
+    <rect x="16" y="180" width="208" height="26" rx="6" fill="#09090B" stroke="#27272A"/>
+    <text x="26" y="197" class="mono" font-size="10.5" fill="#A1A1AA">CPU Package</text>
+    <text x="176" y="197" class="mono" font-size="10.5" font-weight="600" fill="#34D399">54.0°C</text>
+
+    <rect x="236" y="180" width="208" height="26" rx="6" fill="#09090B" stroke="#27272A"/>
+    <text x="246" y="197" class="mono" font-size="10.5" fill="#A1A1AA">GPU Core</text>
+    <text x="396" y="197" class="mono" font-size="10.5" font-weight="600" fill="#34D399">46.5°C</text>
+  </g>
+
+  <!-- Top Processes Panel -->
+  <g transform="translate(500, 476)">
+    <rect width="676" height="220" rx="12" fill="#121215" stroke="#27272A"/>
+    <line x1="0" y1="38" x2="676" y2="38" stroke="#27272A"/>
+    <text x="16" y="24" class="sans" font-size="12.5" font-weight="600" fill="#D4D4D8">Top Processes</text>
+    <text x="454" y="24" class="mono" font-size="10.5" fill="#71717A">top 10 of 248</text>
+    <rect x="540" y="9" width="120" height="22" rx="6" fill="#09090B" stroke="#27272A"/>
+    <rect x="543" y="11" width="56" height="18" rx="4" fill="#27272A"/>
+    <text x="553" y="23" class="sans" font-size="10" fill="#F4F4F5">By CPU</text>
+    <text x="611" y="23" class="sans" font-size="10" fill="#71717A">By RAM</text>
+
+    <!-- Search Bar -->
+    <rect x="16" y="46" width="644" height="26" rx="6" fill="#09090B" stroke="#27272A"/>
+    <text x="32" y="63" class="sans" font-size="11" fill="#52525B">Filter all processes by name or PID...</text>
+
+    <!-- Table Header -->
+    <g class="sans" font-size="10.5" fill="#71717A">
+      <text x="16" y="92">PID</text>
+      <text x="92" y="92">Process</text>
+      <text x="372" y="92">CPU</text>
+      <text x="472" y="92">Memory</text>
+      <text x="556" y="92">Status</text>
+      <text x="626" y="92">Action</text>
+    </g>
+    <line x1="0" y1="100" x2="676" y2="100" stroke="#27272A"/>
+
+    <!-- Row 1 -->
+    <g transform="translate(0, 104)">
+      <text x="16" y="18" class="mono" font-size="11.5" fill="#71717A">18420</text>
+      <text x="92" y="18" class="sans" font-size="11.5" font-weight="500" fill="#E4E4E7">rust-analyzer.exe</text>
+      <text x="364" y="18" class="mono" font-size="11.5" fill="#E4E4E7">11.4%</text>
+      <text x="458" y="18" class="mono" font-size="11.5" fill="#D4D4D8">1.84 GB</text>
+      <rect x="554" y="6" width="34" height="16" rx="4" fill="#09090B" stroke="#27272A"/>
+      <text x="562" y="17" class="sans" font-size="9.5" fill="#A1A1AA">Run</text>
+      <rect x="618" y="5" width="42" height="18" rx="5" fill="#09090B" stroke="#27272A"/>
+      <text x="630" y="17" class="sans" font-size="10" fill="#A1A1AA">End</text>
+    </g>
+    <line x1="16" y1="132" x2="660" y2="132" stroke="#1F1F23"/>
+
+    <!-- Row 2 -->
+    <g transform="translate(0, 136)">
+      <text x="16" y="18" class="mono" font-size="11.5" fill="#71717A">9312</text>
+      <text x="92" y="18" class="sans" font-size="11.5" font-weight="500" fill="#E4E4E7">cargo.exe</text>
+      <text x="370" y="18" class="mono" font-size="11.5" fill="#E4E4E7">6.2%</text>
+      <text x="458" y="18" class="mono" font-size="11.5" fill="#D4D4D8">412.6 MB</text>
+      <rect x="554" y="6" width="34" height="16" rx="4" fill="#09090B" stroke="#27272A"/>
+      <text x="562" y="17" class="sans" font-size="9.5" fill="#A1A1AA">Run</text>
+      <rect x="618" y="5" width="42" height="18" rx="5" fill="#09090B" stroke="#27272A"/>
+      <text x="630" y="17" class="sans" font-size="10" fill="#A1A1AA">End</text>
+    </g>
+    <line x1="16" y1="164" x2="660" y2="164" stroke="#1F1F23"/>
+
+    <!-- Row 3 -->
+    <g transform="translate(0, 168)">
+      <text x="16" y="18" class="mono" font-size="11.5" fill="#71717A">4408</text>
+      <text x="92" y="18" class="sans" font-size="11.5" font-weight="500" fill="#E4E4E7">Code.exe</text>
+      <text x="370" y="18" class="mono" font-size="11.5" fill="#E4E4E7">3.1%</text>
+      <text x="458" y="18" class="mono" font-size="11.5" fill="#D4D4D8">928.0 MB</text>
+      <rect x="554" y="6" width="34" height="16" rx="4" fill="#09090B" stroke="#27272A"/>
+      <text x="562" y="17" class="sans" font-size="9.5" fill="#A1A1AA">Run</text>
+      <rect x="618" y="5" width="42" height="18" rx="5" fill="#09090B" stroke="#27272A"/>
+      <text x="630" y="17" class="sans" font-size="10" fill="#A1A1AA">End</text>
+    </g>
+    <line x1="16" y1="196" x2="660" y2="196" stroke="#1F1F23"/>
+
+    <!-- Row 4 -->
+    <g transform="translate(0, 198)">
+      <text x="16" y="15" class="mono" font-size="11.5" fill="#71717A">27104</text>
+      <text x="92" y="15" class="sans" font-size="11.5" font-weight="500" fill="#34D399">syspulse.exe</text>
+      <text x="370" y="15" class="mono" font-size="11.5" fill="#34D399">0.4%</text>
+      <text x="464" y="15" class="mono" font-size="11.5" fill="#D4D4D8">28.4 MB</text>
+      <rect x="554" y="3" width="34" height="15" rx="4" fill="#09090B" stroke="#27272A"/>
+      <text x="562" y="14" class="sans" font-size="9.5" fill="#A1A1AA">Run</text>
+      <rect x="618" y="2" width="42" height="16" rx="5" fill="#09090B" stroke="#27272A"/>
+      <text x="630" y="13" class="sans" font-size="10" fill="#A1A1AA">End</text>
+    </g>
+  </g>
+</svg>
