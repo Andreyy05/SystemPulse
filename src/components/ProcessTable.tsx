@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import {
   Ban,
+  Boxes,
   ChevronDown,
   ChevronsUpDown,
   ChevronUp,
@@ -18,6 +19,10 @@ import type { ToastKind } from "./ToastHost";
 
 type SortColumn = "cpu" | "memory" | "pid" | "name";
 type SortDir = "asc" | "desc";
+
+interface DisplayRow extends ProcessInfo {
+  instanceCount: number;
+}
 
 interface Props {
   processes: ProcessInfo[];
@@ -37,6 +42,7 @@ export const ProcessTable = memo(function ProcessTable({
   const [backendSort, setBackendSort] = useState<ProcessSort>("cpu");
   const [sortCol, setSortCol] = useState<SortColumn>("cpu");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
+  const [grouped, setGrouped] = useState(false);
   const [filter, setFilter] = useState("");
   const [confirmTarget, setConfirmTarget] = useState<ProcessInfo | null>(null);
   const debouncedFilter = useDebounced(filter, 160);
@@ -66,7 +72,7 @@ export const ProcessTable = memo(function ProcessTable({
     setSortDir("desc");
   };
 
-  const rows = useMemo(() => {
+  const rows = useMemo<DisplayRow[]>(() => {
     const q = filter.trim().toLowerCase();
     const filtered = q
       ? processes.filter(
@@ -74,8 +80,26 @@ export const ProcessTable = memo(function ProcessTable({
         )
       : processes;
 
+    let base: DisplayRow[];
+    if (grouped) {
+      const map = new Map<string, DisplayRow>();
+      for (const p of filtered) {
+        const cur = map.get(p.name);
+        if (cur) {
+          cur.instanceCount += 1;
+          cur.cpuUsage += p.cpuUsage;
+          cur.memoryBytes += p.memoryBytes;
+        } else {
+          map.set(p.name, { ...p, instanceCount: 1 });
+        }
+      }
+      base = [...map.values()];
+    } else {
+      base = filtered.map((p) => ({ ...p, instanceCount: 1 }));
+    }
+
     const mul = sortDir === "asc" ? 1 : -1;
-    return [...filtered].sort((a, b) => {
+    return base.sort((a, b) => {
       switch (sortCol) {
         case "cpu":
           return (a.cpuUsage - b.cpuUsage) * mul || b.memoryBytes - a.memoryBytes;
@@ -87,7 +111,7 @@ export const ProcessTable = memo(function ProcessTable({
           return a.name.localeCompare(b.name) * mul;
       }
     });
-  }, [processes, filter, sortCol, sortDir]);
+  }, [processes, filter, grouped, sortCol, sortDir]);
 
   const handleKill = useCallback(
     async (proc: ProcessInfo) => {
@@ -119,10 +143,24 @@ export const ProcessTable = memo(function ProcessTable({
         icon={<Layers />}
         bodyClassName="p-0 flex flex-col"
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <span className="metric text-[11px] text-zinc-600">
               {rows.length}/{totalCount}
             </span>
+            <button
+              type="button"
+              onClick={() => setGrouped((g) => !g)}
+              title="Group subprocesses with identical executable names"
+              className={cx(
+                "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10.5px] transition-colors",
+                grouped
+                  ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                  : "border-line bg-base text-zinc-500 hover:text-zinc-300",
+              )}
+            >
+              <Boxes className="h-3 w-3" />
+              {!compact && "Group"}
+            </button>
             <div className="flex rounded-lg border border-line bg-base p-0.5 text-[10.5px]">
               <button
                 type="button"
@@ -238,16 +276,28 @@ export const ProcessTable = memo(function ProcessTable({
                   return (
                     <tr key={proc.pid} className="group transition-colors hover:bg-white/[0.02]">
                       {!compact && (
-                        <td className="metric py-2 pl-4 pr-2 text-zinc-500">{proc.pid}</td>
+                        <td className="metric py-2 pl-4 pr-2 text-zinc-500">
+                          {proc.instanceCount > 1 ? `×${proc.instanceCount}` : proc.pid}
+                        </td>
                       )}
                       <td
-                        className={cx("py-2", compact ? "max-w-[138px] pl-3 pr-1.5" : "max-w-[200px] px-2")}
+                        className={cx(
+                          "py-2",
+                          compact ? "max-w-[138px] pl-3 pr-1.5" : "max-w-[200px] px-2",
+                        )}
                         title={`${proc.name} (PID ${proc.pid})`}
                       >
-                        <div className="truncate font-medium text-zinc-200">{proc.name}</div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="truncate font-medium text-zinc-200">{proc.name}</span>
+                          {proc.instanceCount > 1 && (
+                            <span className="metric shrink-0 rounded border border-line bg-base px-1 text-[9.5px] text-zinc-400">
+                              ×{proc.instanceCount}
+                            </span>
+                          )}
+                        </div>
                         {compact && (
                           <div className="metric text-[10px] leading-tight text-zinc-600">
-                            PID {proc.pid}
+                            {proc.instanceCount > 1 ? `${proc.instanceCount} instances` : `PID ${proc.pid}`}
                           </div>
                         )}
                       </td>
@@ -289,9 +339,14 @@ export const ProcessTable = memo(function ProcessTable({
                       <td className={cx("py-2 pl-1.5 text-right", compact ? "pr-3" : "pr-4")}>
                         <button
                           type="button"
+                          disabled={proc.instanceCount > 1}
                           onClick={() => setConfirmTarget(proc)}
-                          title={`Terminate ${proc.name} (PID ${proc.pid})`}
-                          className="inline-flex items-center gap-1 rounded-md border border-line bg-base px-1.5 py-1 text-[10.5px] text-zinc-400 transition-colors hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300"
+                          title={
+                            proc.instanceCount > 1
+                              ? "Ungroup processes to terminate a specific PID"
+                              : `Terminate ${proc.name} (PID ${proc.pid})`
+                          }
+                          className="inline-flex items-center gap-1 rounded-md border border-line bg-base px-1.5 py-1 text-[10.5px] text-zinc-400 transition-colors hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300 disabled:pointer-events-none disabled:opacity-35"
                         >
                           <Ban className="h-3 w-3" />
                           {!compact && "End"}
