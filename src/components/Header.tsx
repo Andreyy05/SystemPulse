@@ -28,6 +28,7 @@ interface Props {
   onInterval: (ms: number) => void;
   onToggleMode: () => void;
   onToggleAlwaysOnTop: () => void;
+  onRestoreAlerts: () => void;
   onOpenSettings: () => void;
 }
 
@@ -44,6 +45,7 @@ export function Header({
   onInterval,
   onToggleMode,
   onToggleAlwaysOnTop,
+  onRestoreAlerts,
   onOpenSettings,
 }: Props) {
   const live = !collector.paused;
@@ -154,10 +156,15 @@ export function Header({
       {/* Right Toolbar */}
       <div className="ml-auto flex shrink-0 items-center gap-1" data-tauri-drag-region="false">
         {alertCount > 0 && (
-          <span className="mr-0.5 flex items-center gap-1 rounded-md border border-rose-500/30 bg-rose-500/10 px-1.5 py-0.5 text-[10px] text-rose-300">
+          <button
+            type="button"
+            onClick={onRestoreAlerts}
+            title="Show active alert banners"
+            className="mr-0.5 flex items-center gap-1 rounded-md border border-rose-500/30 bg-rose-500/10 px-1.5 py-0.5 text-[10px] text-rose-300 transition-colors hover:bg-rose-500/20"
+          >
             <Bell className="h-3 w-3" />
             <span className="metric">{alertCount}</span>
-          </span>
+          </button>
         )}
 
         {expanded && (
