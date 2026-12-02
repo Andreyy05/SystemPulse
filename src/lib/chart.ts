@@ -67,3 +67,22 @@ export function areaPath(line: string, pts: Pt[], height: number): string {
   if (pts.length < 2) return "";
   return `${line}L${pts[pts.length - 1].x.toFixed(2)},${height}L${pts[0].x.toFixed(2)},${height}Z`;
 }
+
+export interface SeriesStats {
+  min: number;
+  avg: number;
+  peak: number;
+}
+
+export function seriesStats(values: number[]): SeriesStats {
+  if (values.length === 0) return { min: 0, avg: 0, peak: 0 };
+  let min = Infinity;
+  let peak = -Infinity;
+  let sum = 0;
+  for (const v of values) {
+    if (v < min) min = v;
+    if (v > peak) peak = v;
+    sum += v;
+  }
+  return { min, avg: sum / values.length, peak };
+}
