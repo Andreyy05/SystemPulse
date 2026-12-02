@@ -20,7 +20,7 @@ export const CpuBreakdown = memo(function CpuBreakdown({ cpu, threshold, compact
           <span>
             {cpu.physicalCores ? `${cpu.physicalCores}C/${cpu.logicalCores}T` : `${cpu.logicalCores}T`}
           </span>
-          {cpu.frequencyMhz > 0 && <span>{formatMhz(cpu.frequencyMhz)}</span>}
+          {cpu.frequencyMhz > 0 && <span>{formatMhz(cpu.frequencyMhz)}</span>}{cpu.peakCore > 0 && <span title="Peak single-core utilization">peak {cpu.peakCore.toFixed(0)}%</span>}
           {!compact && cpu.loadAverage && (
             <span title="Load average (1m / 5m / 15m)">
               load {cpu.loadAverage.one.toFixed(2)} · {cpu.loadAverage.five.toFixed(2)} ·{" "}
