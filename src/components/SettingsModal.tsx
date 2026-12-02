@@ -380,6 +380,30 @@ export function SettingsModal({ open, settings, shortcut, onClose, onSave, onRes
             </div>
           </div>
 
+          <div className="space-y-2">
+            <div className="text-[10.5px] font-medium tracking-wider text-zinc-500 uppercase">
+              Keyboard Shortcuts
+            </div>
+            <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-line bg-base/70 p-2.5 text-[11px]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400">Toggle Widget</span>
+                <kbd className="metric rounded border border-line bg-card px-1.5 py-0.5 text-[10px] text-emerald-400">{shortcut}</kbd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400">Switch Tabs</span>
+                <kbd className="metric rounded border border-line bg-card px-1.5 py-0.5 text-[10px] text-zinc-300">1 – 4</kbd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400">Pause / Resume</span>
+                <kbd className="metric rounded border border-line bg-card px-1.5 py-0.5 text-[10px] text-zinc-300">Space</kbd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400">Compact / Full</span>
+                <kbd className="metric rounded border border-line bg-card px-1.5 py-0.5 text-[10px] text-zinc-300">Ctrl+M</kbd>
+              </div>
+            </div>
+          </div>
+
           {configPath && (
             <div className="rounded-lg border border-line/70 bg-base/40 px-2.5 py-1.5 text-[10px] text-zinc-500">
               <span className="text-zinc-600">Config: </span>
