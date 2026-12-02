@@ -1,4 +1,4 @@
-//! Persistent user settings (alert thresholds, refresh interval, tray behaviour).
+//! Persistent user settings (alert thresholds, refresh interval, tray & widget behaviour).
 //!
 //! Stored as pretty-printed JSON at `<app_config_dir>/settings.json`, e.g.
 //! `%APPDATA%\dev.syspulse.desktop\settings.json` on Windows.
@@ -17,6 +17,14 @@ use crate::error::{AppError, AppResult};
 pub const ALLOWED_INTERVALS_MS: [u64; 3] = [500, 1_000, 2_000];
 const SETTINGS_FILE: &str = "settings.json";
 const MAX_DURATION_SECS: u64 = 3_600;
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum WindowMode {
+    #[default]
+    Compact,
+    Expanded,
+}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -46,6 +54,14 @@ pub struct Settings {
     pub notification_cooldown_secs: u64,
     /// Closing the window hides it to the system tray instead of quitting.
     pub close_to_tray: bool,
+    /// Hide the compact tray widget automatically when clicking outside it.
+    pub hide_on_blur: bool,
+    /// Keep SysPulse floating above other windows.
+    pub always_on_top: bool,
+    /// Start SysPulse silently in the system tray when logging into the OS.
+    pub launch_at_startup: bool,
+    /// Last active layout mode (compact tray widget vs. expanded full dashboard).
+    pub window_mode: WindowMode,
     pub refresh_interval_ms: u64,
 }
 
@@ -58,6 +74,10 @@ impl Default for Settings {
             notifications_enabled: true,
             notification_cooldown_secs: 300,
             close_to_tray: true,
+            hide_on_blur: true,
+            always_on_top: false,
+            launch_at_startup: false,
+            window_mode: WindowMode::Compact,
             refresh_interval_ms: 1_000,
         }
     }
@@ -179,9 +199,11 @@ mod tests {
         let mut s = Settings::default();
         save(&path, &s).expect("initial save");
         s.cpu.percent = 75.0;
+        s.window_mode = WindowMode::Expanded;
         save(&path, &s).expect("overwrite save");
         let loaded = load(&path);
         assert_eq!(loaded.cpu.percent, 75.0);
+        assert_eq!(loaded.window_mode, WindowMode::Expanded);
         let _ = fs::remove_dir_all(&dir);
     }
 }

@@ -4,7 +4,7 @@
 //! * `tokio::sync::RwLock` for data touched from async code (history, latest
 //!   snapshot, settings) - many concurrent readers, one writer per tick.
 //! * atomics for hot flags read on every tick or from synchronous window-event
-//!   callbacks (interval, paused, close-to-tray).
+//!   callbacks (interval, paused, close-to-tray, blur-hide, window mode).
 //! * `std::sync::Mutex` for the tiny process query, which is cloned and handed
 //!   to the blocking collection thread.
 //!
@@ -17,18 +17,25 @@ use std::{
         atomic::{AtomicBool, AtomicU64, Ordering},
         Mutex,
     },
+    time::{SystemTime, UNIX_EPOCH},
 };
 
 use serde::Serialize;
 use tokio::sync::{Notify, RwLock};
 
 use crate::{
-    config::Settings,
+    config::{Settings, WindowMode},
     telemetry::{HistoryPoint, ProcessQuery, TelemetrySnapshot},
 };
 
 /// Ring buffer capacity: 60 samples (= 60 s at the default 1 s interval).
 pub const HISTORY_CAPACITY: usize = 60;
+
+pub const GLOBAL_SHORTCUT_DISPLAY: &str = if cfg!(target_os = "macos") {
+    "Cmd+Shift+S"
+} else {
+    "Ctrl+Shift+S"
+};
 
 pub struct AppState {
     pub history: RwLock<VecDeque<HistoryPoint>>,
@@ -38,6 +45,10 @@ pub struct AppState {
     pub interval_ms: AtomicU64,
     pub paused: AtomicBool,
     pub close_to_tray: AtomicBool,
+    pub hide_on_blur: AtomicBool,
+    pub always_on_top: AtomicBool,
+    pub is_expanded: AtomicBool,
+    pub last_shown_ms: AtomicU64,
     pub process_query: Mutex<ProcessQuery>,
     /// Wakes the collector early (interval change, resume) instead of waiting
     /// for the current sleep to elapse.
@@ -51,6 +62,21 @@ pub struct CollectorState {
     pub interval_ms: u64,
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WindowState {
+    pub mode: WindowMode,
+    pub always_on_top: bool,
+    pub hide_on_blur: bool,
+    pub shortcut: &'static str,
+}
+
+pub fn epoch_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as u64)
+}
+
 impl AppState {
     pub fn new(settings: Settings, settings_path: PathBuf) -> Self {
         Self {
@@ -58,6 +84,10 @@ impl AppState {
             latest: RwLock::new(None),
             interval_ms: AtomicU64::new(settings.refresh_interval_ms),
             close_to_tray: AtomicBool::new(settings.close_to_tray),
+            hide_on_blur: AtomicBool::new(settings.hide_on_blur),
+            always_on_top: AtomicBool::new(settings.always_on_top),
+            is_expanded: AtomicBool::new(settings.window_mode == WindowMode::Expanded),
+            last_shown_ms: AtomicU64::new(0),
             paused: AtomicBool::new(false),
             settings: RwLock::new(settings),
             settings_path,
@@ -71,6 +101,27 @@ impl AppState {
             paused: self.paused.load(Ordering::Relaxed),
             interval_ms: self.interval_ms.load(Ordering::Relaxed),
         }
+    }
+
+    pub fn window_mode(&self) -> WindowMode {
+        if self.is_expanded.load(Ordering::Relaxed) {
+            WindowMode::Expanded
+        } else {
+            WindowMode::Compact
+        }
+    }
+
+    pub fn window_state(&self) -> WindowState {
+        WindowState {
+            mode: self.window_mode(),
+            always_on_top: self.always_on_top.load(Ordering::Relaxed),
+            hide_on_blur: self.hide_on_blur.load(Ordering::Relaxed),
+            shortcut: GLOBAL_SHORTCUT_DISPLAY,
+        }
+    }
+
+    pub fn mark_shown(&self) {
+        self.last_shown_ms.store(epoch_ms(), Ordering::Relaxed);
     }
 
     /// Appends a point, evicting the oldest once the buffer is full.
