@@ -256,6 +256,7 @@ mod tests {
             },
             cpu: CpuMetrics {
                 usage: cpu,
+                peak_core: cpu,
                 per_core: vec![cpu],
                 brand: "Test CPU".into(),
                 vendor: "Test".into(),
@@ -321,6 +322,42 @@ mod tests {
 
         // Drops below 82% -> resolved.
         let resolved = engine.evaluate(&sample_snapshot(80.0, 40.0, 40.0, 8_000), &settings, t0 + Duration::from_secs(7));
+        assert!(matches!(resolved.as_slice(), [AlertTransition::Resolved(_)]));
+        assert!(engine.active_alerts().is_empty());
+    }
+
+    #[test]
+    fn throttles_repeat_os_notifications_within_cooldown_window() {
+        let mut engine = AlertEngine::default();
+        let mut settings = Settings::default();
+        settings.cpu.duration_secs = 0;
+        settings.notification_cooldown_secs = 300;
+        let t0 = Instant::now();
+
+        let first = engine.evaluate(&sample_snapshot(90.0, 30.0, 30.0, 1_000), &settings, t0);
+        assert!(matches!(first.as_slice(), [AlertTransition::Raised { notify: true, .. }]));
+
+        // Resolve below hysteresis
+        let _ = engine.evaluate(&sample_snapshot(50.0, 30.0, 30.0, 2_000), &settings, t0 + Duration::from_secs(10));
+
+        // Breach again 20s later (inside 300s cooldown): alert banner raises, OS toast suppressed
+        let second = engine.evaluate(&sample_snapshot(92.0, 30.0, 30.0, 21_000), &settings, t0 + Duration::from_secs(20));
+        assert!(matches!(second.as_slice(), [AlertTransition::Raised { notify: false, .. }]));
+    }
+
+    #[test]
+    fn resolves_disk_alert_when_volume_is_unmounted() {
+        let mut engine = AlertEngine::default();
+        let settings = Settings::default(); // Disk >= 90% for 0s
+        let t0 = Instant::now();
+
+        let raised = engine.evaluate(&sample_snapshot(20.0, 30.0, 95.0, 1_000), &settings, t0);
+        assert_eq!(raised.len(), 1);
+        assert_eq!(engine.active_alerts().len(), 1);
+
+        let mut unplugged = sample_snapshot(20.0, 30.0, 0.0, 2_000);
+        unplugged.disks.clear();
+        let resolved = engine.evaluate(&unplugged, &settings, t0 + Duration::from_secs(1));
         assert!(matches!(resolved.as_slice(), [AlertTransition::Resolved(_)]));
         assert!(engine.active_alerts().is_empty());
     }
