@@ -71,6 +71,11 @@ pub fn hide_to_tray(app: AppHandle) {
 }
 
 #[tauri::command]
+pub fn snap_to_tray(app: AppHandle) {
+    tray::snap_window_to_tray(&app);
+}
+
+#[tauri::command]
 pub async fn set_window_mode(
     app: AppHandle,
     state: AppStateRef<'_>,
