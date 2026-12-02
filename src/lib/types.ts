@@ -46,6 +46,7 @@ export interface LoadAverage {
 
 export interface CpuMetrics {
   usage: number;
+  peakCore: number;
   perCore: number[];
   brand: string;
   vendor: string;
