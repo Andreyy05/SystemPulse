@@ -1,6 +1,15 @@
 // Wire types mirrored 1:1 from src-tauri/src/{telemetry,alerts,config,state}.rs
 // (serde `rename_all = "camelCase"`). Keep both sides in sync.
 
+export type WindowMode = "compact" | "expanded";
+
+export interface WindowState {
+  mode: WindowMode;
+  alwaysOnTop: boolean;
+  hideOnBlur: boolean;
+  shortcut: string;
+}
+
 export interface TelemetrySnapshot {
   seq: number;
   /** Unix epoch milliseconds */
@@ -147,6 +156,7 @@ export interface InitialHistory {
   latest: TelemetrySnapshot | null;
   capacity: number;
   collector: CollectorState;
+  window: WindowState;
 }
 
 export interface Threshold {
@@ -162,6 +172,10 @@ export interface Settings {
   notificationsEnabled: boolean;
   notificationCooldownSecs: number;
   closeToTray: boolean;
+  hideOnBlur: boolean;
+  alwaysOnTop: boolean;
+  launchAtStartup: boolean;
+  windowMode: WindowMode;
   refreshIntervalMs: number;
 }
 

@@ -13,6 +13,7 @@
   body,
   #root {
     height: 100%;
+    overflow: hidden;
   }
   body {
     @apply bg-base font-sans text-zinc-200 antialiased select-none;
@@ -27,8 +28,8 @@
     @apply outline-2 outline-offset-2 outline-zinc-500;
   }
   ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+    width: 7px;
+    height: 7px;
   }
   ::-webkit-scrollbar-track {
     background: transparent;
@@ -36,7 +37,6 @@
   ::-webkit-scrollbar-thumb {
     background: #27272a;
     border-radius: 9999px;
-    border: 3px solid #09090b;
   }
   ::-webkit-scrollbar-thumb:hover {
     background: #3f3f46;
@@ -76,5 +76,5 @@
   }
 }
 .animate-slide-in {
-  animation: slide-in 160ms ease-out;
+  animation: slide-in 150ms ease-out;
 }

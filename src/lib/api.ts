@@ -9,6 +9,8 @@ import type {
   ProcessSort,
   Settings,
   TelemetrySnapshot,
+  WindowMode,
+  WindowState,
 } from "./types";
 
 export const EVENTS = {
@@ -16,6 +18,7 @@ export const EVENTS = {
   alertRaised: "alert-raised",
   alertResolved: "alert-resolved",
   collectorState: "collector-state",
+  windowState: "window-state",
 } as const;
 
 export const inTauri = () => isTauri();
@@ -24,6 +27,11 @@ export const api = {
   getInitialHistory: () => invoke<InitialHistory>("get_initial_history"),
   killProcess: (pid: number) => invoke<void>("kill_process", { pid }),
   getCollectorState: () => invoke<CollectorState>("get_collector_state"),
+  getWindowState: () => invoke<WindowState>("get_window_state"),
+  hideToTray: () => invoke<void>("hide_to_tray"),
+  setWindowMode: (mode: WindowMode) => invoke<WindowState>("set_window_mode", { mode }),
+  setAlwaysOnTop: (alwaysOnTop: boolean) =>
+    invoke<WindowState>("set_always_on_top", { alwaysOnTop }),
   setPaused: (paused: boolean) => invoke<CollectorState>("set_paused", { paused }),
   setRefreshInterval: (intervalMs: number) =>
     invoke<CollectorState>("set_refresh_interval", { intervalMs }),
@@ -44,6 +52,8 @@ export const on = {
     listen<Alert>(EVENTS.alertResolved, (e) => cb(e.payload)),
   collectorState: (cb: (s: CollectorState) => void): Promise<UnlistenFn> =>
     listen<CollectorState>(EVENTS.collectorState, (e) => cb(e.payload)),
+  windowState: (cb: (s: WindowState) => void): Promise<UnlistenFn> =>
+    listen<WindowState>(EVENTS.windowState, (e) => cb(e.payload)),
 };
 
 /** Normalises anything thrown by `invoke` into an `AppError`. */

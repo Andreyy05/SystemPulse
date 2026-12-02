@@ -1,9 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { UnlistenFn } from "@tauri-apps/api/event";
 import { api, inTauri, on, toAppError } from "../lib/api";
-import type { CollectorState, HistoryPoint, Settings, TelemetrySnapshot } from "../lib/types";
+import type {
+  CollectorState,
+  HistoryPoint,
+  Settings,
+  TelemetrySnapshot,
+  WindowMode,
+  WindowState,
+} from "../lib/types";
 
 const DEFAULT_CAPACITY = 60;
+
+const DEFAULT_WINDOW_STATE: WindowState = {
+  mode: "compact",
+  alwaysOnTop: false,
+  hideOnBlur: true,
+  shortcut: "Ctrl+Shift+S",
+};
 
 function toPoint(s: TelemetrySnapshot): HistoryPoint {
   return {
@@ -28,26 +42,25 @@ export interface TelemetryState {
   history: HistoryPoint[];
   capacity: number;
   collector: CollectorState;
+  windowState: WindowState;
   settings: Settings | null;
   error: string | null;
   available: boolean;
   setPaused: (paused: boolean) => Promise<void>;
   setIntervalMs: (ms: number) => Promise<void>;
+  setWindowMode: (mode: WindowMode) => Promise<void>;
+  setAlwaysOnTop: (alwaysOnTop: boolean) => Promise<void>;
   saveSettings: (s: Settings) => Promise<Settings>;
   resetSettings: () => Promise<Settings>;
 }
 
-/**
- * Subscribes to `telemetry-tick` events (push, no polling) and hydrates charts
- * from `get_initial_history` so they are full the moment the window opens.
- * The listener is registered *before* the history request so no tick is lost.
- */
 export function useTelemetry(): TelemetryState {
   const available = inTauri();
   const [latest, setLatest] = useState<TelemetrySnapshot | null>(null);
   const [history, setHistory] = useState<HistoryPoint[]>([]);
   const [capacity, setCapacity] = useState(DEFAULT_CAPACITY);
   const [collector, setCollector] = useState<CollectorState>({ paused: false, intervalMs: 1000 });
+  const [windowState, setWindowState] = useState<WindowState>(DEFAULT_WINDOW_STATE);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [error, setError] = useState<string | null>(null);
   const capacityRef = useRef(DEFAULT_CAPACITY);
@@ -66,10 +79,27 @@ export function useTelemetry(): TelemetryState {
             on.tick((snap) => {
               setLatest(snap);
               setHistory((h) => [...h, toPoint(snap)].slice(-capacityRef.current));
-              setCollector((c) => (c.intervalMs === snap.intervalMs ? c : { ...c, intervalMs: snap.intervalMs }));
+              setCollector((c) =>
+                c.intervalMs === snap.intervalMs ? c : { ...c, intervalMs: snap.intervalMs },
+              );
             }),
           ),
           track(on.collectorState(setCollector)),
+          track(
+            on.windowState((ws) => {
+              setWindowState(ws);
+              setSettings((s) =>
+                s
+                  ? {
+                      ...s,
+                      windowMode: ws.mode,
+                      alwaysOnTop: ws.alwaysOnTop,
+                      hideOnBlur: ws.hideOnBlur,
+                    }
+                  : s,
+              );
+            }),
+          ),
         ]);
         const [init, cfg] = await Promise.all([api.getInitialHistory(), api.getSettings()]);
         if (disposed) return;
@@ -78,6 +108,7 @@ export function useTelemetry(): TelemetryState {
         setHistory((live) => mergeHistory(init.history, live, init.capacity));
         setLatest((cur) => cur ?? init.latest);
         setCollector(init.collector);
+        setWindowState(init.window);
         setSettings(cfg);
       } catch (err) {
         if (!disposed) setError(toAppError(err).message);
@@ -99,10 +130,36 @@ export function useTelemetry(): TelemetryState {
     setSettings((s) => (s ? { ...s, refreshIntervalMs: ms } : s));
   }, []);
 
+  const setWindowMode = useCallback(async (mode: WindowMode) => {
+    if (!inTauri()) {
+      setWindowState((w) => ({ ...w, mode }));
+      return;
+    }
+    const ws = await api.setWindowMode(mode);
+    setWindowState(ws);
+    setSettings((s) => (s ? { ...s, windowMode: ws.mode } : s));
+  }, []);
+
+  const setAlwaysOnTop = useCallback(async (alwaysOnTop: boolean) => {
+    if (!inTauri()) {
+      setWindowState((w) => ({ ...w, alwaysOnTop }));
+      return;
+    }
+    const ws = await api.setAlwaysOnTop(alwaysOnTop);
+    setWindowState(ws);
+    setSettings((s) => (s ? { ...s, alwaysOnTop: ws.alwaysOnTop } : s));
+  }, []);
+
   const saveSettings = useCallback(async (s: Settings) => {
     const saved = await api.updateSettings(s);
     setSettings(saved);
     setCollector((c) => ({ ...c, intervalMs: saved.refreshIntervalMs }));
+    setWindowState((w) => ({
+      ...w,
+      mode: saved.windowMode,
+      alwaysOnTop: saved.alwaysOnTop,
+      hideOnBlur: saved.hideOnBlur,
+    }));
     return saved;
   }, []);
 
@@ -110,8 +167,29 @@ export function useTelemetry(): TelemetryState {
     const saved = await api.resetSettings();
     setSettings(saved);
     setCollector((c) => ({ ...c, intervalMs: saved.refreshIntervalMs }));
+    setWindowState((w) => ({
+      ...w,
+      mode: saved.windowMode,
+      alwaysOnTop: saved.alwaysOnTop,
+      hideOnBlur: saved.hideOnBlur,
+    }));
     return saved;
   }, []);
 
-  return { latest, history, capacity, collector, settings, error, available, setPaused, setIntervalMs, saveSettings, resetSettings };
+  return {
+    latest,
+    history,
+    capacity,
+    collector,
+    windowState,
+    settings,
+    error,
+    available,
+    setPaused,
+    setIntervalMs,
+    setWindowMode,
+    setAlwaysOnTop,
+    saveSettings,
+    resetSettings,
+  };
 }
