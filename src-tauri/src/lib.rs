@@ -7,6 +7,7 @@ mod error;
 mod state;
 mod telemetry;
 mod tray;
+mod tray_icon;
 
 use std::sync::{atomic::Ordering, Arc};
 
@@ -71,7 +72,7 @@ pub fn run() {
                 .any(|arg| arg == "--autostart" || arg == "--minimized" || arg == "--silent");
 
             if let Some(window) = handle.get_webview_window(tray::MAIN_WINDOW) {
-                let _ = window.set_icon(tray::render_tray_icon(tray::TrayTone::Nominal, 2));
+                let _ = window.set_icon(tray_icon::render_tray_icon(tray_icon::TrayTone::Nominal, 2));
                 let _ = window.set_always_on_top(initial_aot);
             }
 
@@ -114,6 +115,7 @@ pub fn run() {
             commands::get_collector_state,
             commands::get_window_state,
             commands::hide_to_tray,
+            commands::snap_to_tray,
             commands::set_window_mode,
             commands::set_always_on_top,
             commands::set_paused,
