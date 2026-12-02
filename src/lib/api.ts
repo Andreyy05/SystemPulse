@@ -29,6 +29,7 @@ export const api = {
   getCollectorState: () => invoke<CollectorState>("get_collector_state"),
   getWindowState: () => invoke<WindowState>("get_window_state"),
   hideToTray: () => invoke<void>("hide_to_tray"),
+  snapToTray: () => invoke<void>("snap_to_tray"),
   setWindowMode: (mode: WindowMode) => invoke<WindowState>("set_window_mode", { mode }),
   setAlwaysOnTop: (alwaysOnTop: boolean) =>
     invoke<WindowState>("set_always_on_top", { alwaysOnTop }),
