@@ -69,3 +69,16 @@ impl Serialize for AppError {
 }
 
 pub type AppResult<T> = Result<T, AppError>;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn serializes_app_error_with_code_and_message() {
+        let err = AppError::ProtectedProcess(4);
+        let json = serde_json::to_value(&err).expect("serialize AppError");
+        assert_eq!(json["code"], "PROTECTED_PROCESS");
+        assert!(json["message"].as_str().unwrap().contains("4"));
+    }
+}
