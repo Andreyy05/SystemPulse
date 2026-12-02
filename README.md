@@ -57,7 +57,12 @@ Unlike traditional Electron-based monitors that bundle a dedicated Chromium runt
 ### 🧩 Process Manager & System Tray Resident Mode
 - **System-Wide Filtering Before Top-N Cut:** Searching by process name or PID updates the Rust collector query (`set_process_query`) so filtering runs across *every* OS process before slicing the Top 10 by CPU or RAM.
 - **Guarded Process Termination:** Terminates unresponsive processes (`SIGTERM` on Unix with fallback, `TerminateProcess` on Windows) behind a confirmation dialog while blocking critical system PIDs (`0`, `1`, `4`, and SysPulse's own PID) at the Rust layer.
-- **Live System Tray:** Displays a real-time `CPU xx% | RAM xx%` tooltip and context menu item, quick **Show / Hide Window**, **Pause / Resume Monitoring**, **Quit**, and optional **Minimize to Tray on Close**.
+- **Frameless Tray-First Companion & Dual-Mode Window:**
+  - **Compact Tray Widget (`420 × 620`, `decorations: false`):** Docks cleanly above the system tray with 4 instant tabs (**Overview · Charts · Processes · Storage**), custom draggable header, **Pin Always-on-Top**, and optional **Flyout auto-hide on focus loss**.
+  - **1-Click Expanded Dashboard (`1280 × 860`):** Switch seamlessly between the compact tray flyout and the full widescreen multi-column dashboard via the header toggle, double-click, or tray menu.
+  - **Procedural Rust Tray Icon:** Anti-aliased `32×32` RGBA icon rendered directly in Rust, shifting dynamically between **Emerald** (nominal), **Amber** (elevated), **Rose** (breach/alert), and **Zinc** (paused) with an embedded live CPU/RAM load bar.
+  - **Global Shortcut (`Ctrl + Shift + S` / `Cmd + Shift + S`):** Summon or dismiss SysPulse instantly from anywhere across the OS.
+  - **Silent OS Autostart (`--autostart`) & Single-Instance Lock:** Boots quietly into the background tray on Windows/macOS/Linux login and focuses the running instance if launched a second time.
 
 ---
 
@@ -137,7 +142,8 @@ sequenceDiagram
 | Event Name | Payload Type | Trigger |
 | :--- | :--- | :--- |
 | `telemetry-tick` | `TelemetrySnapshot` | Emitted every active sampling cycle (`500ms` / `1s` / `2s`) |
-| `collector-state` | `{ paused: boolean, intervalMs: number }` | Emitted when monitoring is paused/resumed or interval changes (UI or Tray) |
+| collector-state | { paused: boolean, intervalMs: number } | Emitted when monitoring is paused/resumed or interval changes (UI or Tray) |
+| window-state | { mode, alwaysOnTop, hideOnBlur, shortcut } | Emitted when switching Compact/Expanded mode or pinning Always-on-Top |
 | `alert-raised` | `Alert` | Emitted when a metric breaches its threshold for `durationSecs` |
 | `alert-resolved` | `Alert` | Emitted when an active alert drops below `threshold - 3%` |
 
@@ -147,7 +153,11 @@ sequenceDiagram
 | :--- | :--- | :--- | :--- |
 | `get_initial_history` | — | `InitialHistory` | Returns the 60-point ring buffer, latest snapshot, capacity, and collector state |
 | `kill_process` | `{ pid: u32 }` | `void` | Sends `SIGTERM` / `TerminateProcess` after verifying PID protection rules |
-| `get_collector_state` | — | `CollectorState` | Reads current `paused` flag and `intervalMs` |
+| get_collector_state | — | CollectorState | Reads current paused flag and intervalMs |
+| get_window_state | — | WindowState | Reads active mode (compact \| expanded), lwaysOnTop, hideOnBlur, and shortcut |
+| set_window_mode | { mode } | WindowState | Switches between Compact Tray Widget (420×620) and Expanded Dashboard (1280×860) |
+| set_always_on_top | { alwaysOnTop: bool } | WindowState | Pins or unpins the window above all other applications |
+| hide_to_tray | — | oid | Hides the frameless window into the system tray and syncs menu state |
 | `set_paused` | `{ paused: bool }` | `CollectorState` | Pauses/resumes sampling and syncs System Tray menu label |
 | `set_refresh_interval` | `{ intervalMs: u64 }` | `CollectorState` | Updates cadence (`500`, `1000`, `2000` ms), wakes collector, and persists config |
 | `set_process_query` | `{ sortBy, filter }` | `void` | Sets backend process sort (`"cpu"` \| `"memory"`) & name/PID filter, waking collector |
@@ -260,6 +270,10 @@ Preferences are validated and written atomically (`settings.json.tmp` → rename
   "notificationsEnabled": true,
   "notificationCooldownSecs": 300,
   "closeToTray": true,
+  "hideOnBlur": true,
+  "alwaysOnTop": false,
+  "launchAtStartup": false,
+  "windowMode": "compact",
   "refreshIntervalMs": 1000
 }
 ```
@@ -276,6 +290,7 @@ SystemPulse/
 │   ├── components/
 │   │   ├── AlertBanners.tsx         # Severity-coded threshold breach banners
 │   │   ├── AreaChart.tsx            # Interactive 60s monotone cubic SVG area chart
+│   │   ├── CompactWidget.tsx        # 4-tab frameless tray flyout (Overview/Charts/Procs/Storage)
 │   │   ├── ConfirmKillDialog.tsx    # Accessible modal guard before process termination
 │   │   ├── CpuBreakdown.tsx         # CPU model, clock speed, load avg & per-core bars
 │   │   ├── DisksPanel.tsx           # Mounted volume capacity bars & filesystem metadata
