@@ -1,250 +1,193 @@
+# ⚡ SysPulse
+
 <div align="center">
 
-<img src="src-tauri/app-icon.svg" alt="SysPulse Logo" width="88" height="88" />
-
-# SysPulse Desktop
-
-**A native, ultra-lightweight real-time system telemetry & process monitor built with Rust and Tauri v2.**
+<img src="src-tauri/app-icon.svg" alt="SysPulse Logo" width="84" height="84" />
 
 ![Rust](https://img.shields.io/badge/Rust-1.82+-000000?style=for-the-badge&logo=rust&logoColor=white)
 ![Tauri](https://img.shields.io/badge/Tauri-2.x-24C8DB?style=for-the-badge&logo=tauri&logoColor=black)
 ![React](https://img.shields.io/badge/React-19.x-61DAFB?style=for-the-badge&logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
 ![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-4.x-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-8.x-646CFF?style=for-the-badge&logo=vite&logoColor=white)
-![Open Source](https://img.shields.io/badge/Open_Source-Public_Code-10B981?style=for-the-badge)
+![Binary Size](https://img.shields.io/badge/Binary_Size-~4.2_MB-10B981?style=for-the-badge)
 ![University](https://img.shields.io/badge/Unicorn_University-Student_Project-1B365D?style=for-the-badge)
 
-[Overview](#-overview) • [Key Features](#-key-features) • [Architecture](#-system-architecture--concurrency) • [IPC Reference](#-ipc-protocol-reference) • [Getting Started](#-getting-started) • [Configuration](#%EF%B8%8F-configuration--persistence) • [Project Structure](#-project-structure) • [Author](#-author)
+**A minimalist, Linear & Raycast-inspired native Rust system monitor that lives quietly in your system tray—delivering instant hardware telemetry, smooth 60-second charts, process management, and smart threshold alerts in a ~4.2 MB binary.**
+
+[Overview](#-overview) • [Key Features](#-key-features) • [Shortcuts & Gestures](#%EF%B8%8F-keyboard-shortcuts--gestures) • [Architecture](#%EF%B8%8F-architecture--security) • [Installation](#-installation--setup) • [Configuration](#%EF%B8%8F-configuration) • [Project Structure](#-project-structure) • [Author](#-author)
 
 </div>
 
 ---
 
-<p align="center">
-  <img src="assets/dashboard-preview.svg" alt="SysPulse Desktop Interface Preview" width="100%" />
-</p>
-
----
-
 ## 🌟 Overview
 
-**SysPulse Desktop** is a cross-platform hardware telemetry dashboard and process manager engineered for minimal resource overhead, zero UI thread blocking, and instant visual clarity.
+**SysPulse** is a native, tray-resident hardware companion built from the ground up in **Rust** and **Tauri v2**. Rather than monopolizing screen real estate with a bulky desktop window or consuming hundreds of megabytes in a bundled Chromium runtime, SysPulse runs silently in the background notification area and snaps open above your taskbar in a fraction of a second via **`Ctrl + Shift + S`** or a single click on its live tray icon.
 
-Unlike traditional Electron-based monitors that bundle a dedicated Chromium runtime, SysPulse pairs a **compiled Rust telemetry core** (`sysinfo` + `tokio`) with the operating system's native webview (**WebView2** on Windows, **WKWebView** on macOS, **WebKitGTK** on Linux). Hardware counters are sampled on a dedicated background worker pool, buffered in a fixed-capacity in-memory ring buffer, evaluated against sustained alert rules with hysteresis, and pushed over Tauri's IPC event bus to a precision **Linear / Apple-inspired dark UI**.
+When you need deeper inspection, a single click (or double-clicking the frameless header) expands the compact `420 × 620` tray flyout into a full `1280 × 860` widescreen telemetry workstation—without dropping a single sample from its 60-second ring buffer.
+
+<p align="center">
+  <img src="assets/widget-preview.png" alt="SysPulse Live Compact Tray Widget on Windows 11" width="390" />
+</p>
+
+<details>
+<summary align="center"><b>🖥️ View Expanded Widescreen Dashboard Mode (1280 × 860)</b></summary>
+<br />
+<p align="center">
+  <img src="assets/dashboard-preview.svg" alt="SysPulse Expanded Widescreen Dashboard" width="100%" />
+</p>
+</details>
 
 ---
 
 ## ✨ Key Features
 
-### 🦀 Non-Blocking Rust Telemetry Engine
-- **Processor Metrics:** Total CPU utilization (%), per-core real-time usage array, processor brand/vendor strings, average clock frequency (`MHz` / `GHz`), physical vs. logical core topology, and `1m / 5m / 15m` load averages (on Unix platforms).
-- **Memory & Swap:** Used, available, and total physical RAM (`total - available`, aligned with Windows Task Manager & macOS Activity Monitor) alongside virtual Swap allocation in bytes and percentages.
-- **Storage Volumes:** Automatic discovery of mounted drives and partitions, stripped of virtual/pseudo filesystems (`tmpfs`, `proc`, `squashfs`, `/System/Volumes/*`, `/snap/*`), exposing mount point, label, filesystem (`NTFS`, `APFS`, `ext4`, `Btrfs`), media type (`SSD` / `HDD`), removable/read-only flags, and primary system-drive detection.
-- **Network Throughput:** Active hardware interfaces sorted by live throughput, computing exact real-time download (`RX`) and upload (`TX`) rates in bytes/sec from inter-tick deltas plus cumulative session totals and MAC addresses.
-- **Thermal Sensors & Host Metadata:** Categorized hardware temperature probes (`CPU`, `GPU`, `NVMe`, `SYS`) with peak/critical markers—degrading gracefully on virtual machines or restricted OS thermal zones—paired with hostname, OS build, kernel version, CPU architecture, and live system uptime.
+### 🪟 Dual-Mode Frameless Window & Tray Flyout
+- **Compact Tray Widget (`420 × 620 px`, `decorations: false`):** Automatically docks to the bottom-right corner of the monitor's usable `work_area` (directly above the Windows taskbar or below the macOS menu bar) with four instant tabs:
+  - **`Overview`** — 2×2 KPI grid with live monotone sparklines, OS/uptime/cadence bar, and grouped Top Active Processes.
+  - **`Charts`** — Interactive 60-second CPU & Memory/Swap area charts with average/peak readouts and per-core utilization bars.
+  - **`Processes`** — System-wide live process search, subprocess grouping (`msedgewebview2.exe ×6`), sorting, and guarded termination.
+  - **`Storage`** — Visual capacity bars per mounted volume, CPU/GPU/NVMe temperature probes, and active network interfaces.
+- **1-Click Expanded Workstation (`1280 × 860 px`):** Seamlessly morphs into a multi-column widescreen dashboard displaying all panels simultaneously.
+- **Flyout Auto-Hide & Pin Always-on-Top:** Dismisses automatically when clicking outside the compact widget (Windows Flyout behavior), or stays floating above games and IDEs when pinned via the header **Pin (`📌`)** toggle.
 
-### 📈 60-Second Ring Buffer & Monotone Charts
-- **Instant Chart Hydration:** The backend maintains a `VecDeque<HistoryPoint>` of the last **60 ticks**. Opening or restoring the window hydrates all sparklines and area charts immediately via `get_initial_history`—no blank warm-up delay.
-- **Zero-Drop Stream Merge:** Event listeners are registered *before* initial hydration and merged by timestamp so zero ticks are lost during startup.
-- **Fritsch–Carlson Monotone Cubic Splines:** Custom zero-dependency SVG charts render smooth cubic curves that mathematically guarantee zero overshoot beyond sampled values, complete with interactive hover crosshairs, timestamps, and dashed alert reference lines.
+### 🎨 Procedural Rust System Tray Icon
+SysPulse synthesizes an anti-aliased `32 × 32` RGBA icon directly in Rust (`src-tauri/src/tray_icon.rs`) using signed-distance-field (SDF) math—complete with a glowing ECG waveform and a 20px live load gauge along the bottom edge:
 
-### 🔔 Sustained Threshold Alerts & Hysteresis
-- **Configurable Rules:** Independent rules for **CPU** (default `≥ 85%` for `5s`), **Memory** (`≥ 90%` for `5s`), and **Writable Disks** (`≥ 90%`).
-- **Anti-Flap State Machine:** Breaches must be sustained continuously for `durationSecs` before raising an alert, and only resolve once utilization drops at least **`3.0%` below the threshold** (hysteresis band).
-- **Dual-Channel Delivery:** Displays dismissible in-app severity banners (`Warning` / `Critical`) and dispatches **native OS notifications** (`tauri-plugin-notification`) governed by a configurable per-metric cooldown timer.
+| State | Color | Trigger Condition |
+| :--- | :--- | :--- |
+| **🟢 Nominal** | `#34D399` (`emerald-400`) | All hardware metrics operating comfortably below warning bands |
+| **🟡 Elevated** | `#FBBF24` (`amber-400`) | CPU or RAM approaching within `20%` of its configured alert threshold |
+| **🔴 Critical** | `#FB7185` (`rose-400`) | Active sustained alert or metric at/above configured threshold |
+| **⚪ Paused** | `#A1A1AA` (`zinc-400`) | Background telemetry sampling paused from UI or tray menu |
 
-### 🧩 Process Manager & System Tray Resident Mode
-- **System-Wide Filtering Before Top-N Cut:** Searching by process name or PID updates the Rust collector query (`set_process_query`) so filtering runs across *every* OS process before slicing the Top 10 by CPU or RAM.
-- **Guarded Process Termination:** Terminates unresponsive processes (`SIGTERM` on Unix with fallback, `TerminateProcess` on Windows) behind a confirmation dialog while blocking critical system PIDs (`0`, `1`, `4`, and SysPulse's own PID) at the Rust layer.
-- **Frameless Tray-First Companion & Dual-Mode Window:**
-  - **Compact Tray Widget (`420 × 620`, `decorations: false`):** Docks cleanly above the system tray with 4 instant tabs (**Overview · Charts · Processes · Storage**), custom draggable header, **Pin Always-on-Top**, and optional **Flyout auto-hide on focus loss**.
-  - **1-Click Expanded Dashboard (`1280 × 860`):** Switch seamlessly between the compact tray flyout and the full widescreen multi-column dashboard via the header toggle, double-click, or tray menu.
-  - **Procedural Rust Tray Icon:** Anti-aliased `32×32` RGBA icon rendered directly in Rust, shifting dynamically between **Emerald** (nominal), **Amber** (elevated), **Rose** (breach/alert), and **Zinc** (paused) with an embedded live CPU/RAM load bar.
-  - **Global Shortcut (`Ctrl + Shift + S` / `Cmd + Shift + S`):** Summon or dismiss SysPulse instantly from anywhere across the OS.
-  - **Silent OS Autostart (`--autostart`) & Single-Instance Lock:** Boots quietly into the background tray on Windows/macOS/Linux login and focuses the running instance if launched a second time.
+### 🦀 Non-Blocking Rust Telemetry Core
+- **Zero UI-Thread Blocking:** Hardware & process snapshots (`sysinfo 0.40`) execute inside `tauri::async_runtime::spawn_blocking` on Tokio's worker pool, keeping both the OS window loop and async reactor 100% responsive (`~2–5 ms` per tick).
+- **Complete Hardware Coverage:**
+  - **CPU:** Total usage %, **peak single-core %**, per-core utilization array, processor brand/vendor, clock frequency (`MHz` / `GHz`), physical/logical core count, and Unix load averages (`1m / 5m / 15m`).
+  - **Memory:** Physical RAM (`used`, `available`, `total`, `%`) + virtual Swap allocation.
+  - **Storage:** Writable & read-only volumes filtered of virtual filesystems (`tmpfs`, `proc`, `squashfs`, `/snap/*`), with media kind (`SSD` / `HDD`), filesystem type, and primary system drive detection.
+  - **Network:** Active NICs sorted by live throughput with exact `RX` / `TX` bytes/sec deltas, cumulative session totals, and MAC addresses.
+  - **Thermal Sensors:** Categorized `CPU`, `GPU`, `NVMe`, and `SYS` temperature probes with graceful fallback on restricted OS/VM thermal zones.
+- **60-Sample Ring Buffer:** `VecDeque<HistoryPoint>` hydrates all sparklines and Fritsch–Carlson monotone cubic area charts immediately when opening the widget—zero blank warm-up delay.
+
+### 🔔 Sustained Threshold Alerts & OS Integration
+- **Anti-Flap Hysteresis Engine:** Breaches (e.g. `CPU ≥ 85% for 5s`, `RAM ≥ 90% for 5s`, `Disk ≥ 90%`) must persist for `durationSecs` before firing and only resolve after dropping **`3.0%` below the limit**.
+- **Native Desktop Notifications + Clickable Bell:** Dispatches native OS toasts (`tauri-plugin-notification`) with per-metric cooldowns alongside in-app severity banners; clicking the header **`🔔` badge** restores any dismissed active alerts.
+- **Silent OS Autostart (`--autostart`) & Single-Instance Lock:** Starts quietly in the system tray on Windows/macOS/Linux login and focuses the running instance whenever launched again.
 
 ---
 
-## 🏗️ System Architecture & Concurrency
+## ⌨️ Keyboard Shortcuts & Gestures
 
-### Module & Data-Flow Topology
+| Shortcut / Gesture | Scope | Action |
+| :--- | :--- | :--- |
+| **`Ctrl + Shift + S`** (`Cmd + Shift + S`) | **Global (System-Wide)** | Summon or hide the SysPulse widget from anywhere |
+| **Left-Click Tray Icon** | System Tray | Toggle widget visibility & focus above taskbar |
+| **Right-Click Tray Icon** | System Tray | Quick menu: Live `CPU \| RAM`, Open/Hide, Expand, Snap to Tray, Pause, Quit |
+| **`1` / `2` / `3` / `4`** | Compact Widget | Jump between **Overview**, **Charts**, **Processes**, and **Storage** tabs |
+| **`Ctrl + M`** (`Cmd + M`) | In-App | Switch between **Compact Tray Widget** and **Expanded Dashboard** |
+| **Double-Click Titlebar** | In-App | Toggle between **Compact** and **Expanded** window modes |
+| **`Space`** | In-App | Pause or resume real-time telemetry sampling |
+| **`,`** | In-App | Open **Tray, Alerts & Preferences** modal |
+| **`Esc`** | Modal / Dialog | Close active settings or process-termination dialog |
+
+---
+
+## 🛠️ Architecture & Security
 
 ```mermaid
-flowchart LR
-    subgraph OS["Operating System Kernel / Hardware"]
-        HW["CPU · RAM · Disks · NICs\nThermal Zones · Process Table"]
+flowchart TD
+    subgraph System["OS Kernel & Desktop Shell"]
+        HW["Hardware Counters & Process Table\n(PDH / WMI / procfs / IOKit)"]
+        SH["Global Shortcut (Ctrl+Shift+S)\nSingle-Instance Lock · OS Autostart"]
+        NT["System Tray & Native Toasts"]
     end
 
-    subgraph Rust["Rust Backend (Tauri v2 · Tokio)"]
-        COL["Collector (telemetry.rs)\nspawn_blocking worker"]
-        ENG["AlertEngine (alerts.rs)\nDuration + 3% Hysteresis"]
-        ST["AppState (state.rs)\nRwLock RingBuffer (60) + Atomics"]
-        CFG["Config Store (config.rs)\nAtomic JSON Persistence"]
-        TR["System Tray (tray.rs)\nLive Tooltip & Context Menu"]
-        CMD["IPC Commands (commands.rs)\nResult<T, AppError>"]
+    subgraph Rust["Rust Core (Tauri v2 · Tokio)"]
+        COL["Collector (telemetry.rs)\nspawn_blocking + Tiered Cache"]
+        ENG["AlertEngine (alerts.rs)\nSustained Timer + 3% Hysteresis"]
+        ST["AppState (state.rs)\nRwLock VecDeque(60) + Atomics"]
+        TI["Procedural Icon (tray_icon.rs)\n32x32 SDF RGBA Renderer"]
+        TR["Window & Tray Manager (tray.rs)\nWork-Area Docking · Dual Geometry"]
+        CMD["Typed IPC Commands (commands.rs)\nResult<T, AppError>"]
     end
 
-    subgraph Webview["Native Webview (React 19 · TypeScript · Tailwind v4)"]
-        HK["useTelemetry Hook\nHydration + Event Stream"]
-        UI["Dashboard Components\nKPIs · AreaCharts · ProcessTable"]
+    subgraph UI["Frameless Native Webview (React 19 · TypeScript · Tailwind v4)"]
+        HK["useTelemetry + useKeyboardShortcuts\nZero-Drop Stream Merge"]
+        CW["CompactWidget (420x620)\nOverview · Charts · Procs · Storage"]
+        ED["Expanded Dashboard (1280x860)\nFull Multi-Column Workstation"]
     end
 
     HW -->|"sysinfo 0.40"| COL
+    SH --> TR
     COL --> ENG
     COL --> ST
-    ENG -->|"Native OS Toast"| OS
-    COL --> TR
-    COL ==>|"app.emit('telemetry-tick')"| HK
-    HK <-->|"invoke() Commands"| CMD
+    COL --> TI --> TR --> NT
+    ENG --> NT
+    COL ==>|"emit('telemetry-tick')"| HK
+    HK <-->|"invoke()"| CMD
     CMD <--> ST
-    CMD <--> CFG
-    HK --> UI
+    HK --> CW
+    HK --> ED
 ```
 
-### Real-Time Push vs. Command Sequence
-
-SysPulse eliminates frontend `setInterval` polling. Instead, a single Tokio background loop drives sampling on a blocking thread pool and pushes serialized snapshots to listeners:
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant UI as React UI (useTelemetry)
-    participant IPC as Tauri IPC Bus
-    participant Loop as Tokio Loop (telemetry.rs)
-    participant Pool as Blocking Thread (sysinfo)
-
-    UI->>IPC: listen("telemetry-tick") & listen("collector-state")
-    UI->>IPC: invoke("get_initial_history") + invoke("get_settings")
-    IPC-->>UI: InitialHistory (up to 60 points) + Settings
-
-    loop Every 500ms / 1000ms / 2000ms (or instant Notify wakeup)
-        Loop->>Pool: spawn_blocking(Collector::collect)
-        Pool-->>Loop: TelemetrySnapshot (CPU, RAM, Disks, Net, Temps, Top 10 Procs)
-        Loop->>Loop: AlertEngine::evaluate() + AppState::push_history()
-        Loop->>IPC: Tray::update_readout() + emit("telemetry-tick", snapshot)
-        IPC-->>UI: Push TelemetrySnapshot (zero polling overhead)
-    end
-```
-
-### Key Engineering Decisions
-1. **Strict Off-Thread Collection:** Enumerating hundreds of OS processes via `sysinfo` is synchronous. Moving `Collector` into `tauri::async_runtime::spawn_blocking` on each tick ensures both the native window event loop and Tokio's async executors remain 100% responsive.
-2. **Tiered Refresh Cadence:** CPU, memory, network deltas, and processes are sampled every tick, while heavier disk volume metadata (`2s`) and WMI/IOKit/hwmon thermal probes (`3s`) are cached on sub-cadences to keep per-tick collection down to a few milliseconds.
-3. **Lock-Free Hot Path:** Sampling interval (`AtomicU64`), pause state (`AtomicBool`), and close-to-tray behavior (`AtomicBool`) are read without locking; `tokio::sync::RwLock` protects the 60-item ring buffer and settings, paired with `tokio::sync::Notify` to wake the sleeping collector immediately when settings change.
-4. **Hardened Security Posture:** Strict Content Security Policy (`default-src 'self'`), scoped Tauri v2 capability manifest (`src-tauri/capabilities/default.json`), input sanitization, and atomic temp-file-and-rename config writes.
+For deep-dive engineering notes and the full wire specification, see:
+- 📘 **[Architecture & Concurrency Guide (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md)** — `spawn_blocking` design, SDF icon math, hysteresis state machine, and the Windows GNU COFF `.rsrc` manifest builder.
+- 🔌 **[IPC Protocol Specification (docs/IPC.md)](docs/IPC.md)** — Complete table of events, commands, payloads, and structured AppError codes.
+- ⚙️ **[Configuration & Presets (docs/CONFIGURATION.md)](docs/CONFIGURATION.md)** — Field-by-field settings.json guide and tuning presets.
+- 📦 **[Build & LTO Packaging (docs/BUILDING.md)](docs/BUILDING.md)** — Cross-platform installer targets and ~4.2 MB binary optimization.
 
 ---
 
-## 🔌 IPC Protocol Reference
-
-### Server-to-Client Events (`app.emit`)
-
-| Event Name | Payload Type | Trigger |
-| :--- | :--- | :--- |
-| `telemetry-tick` | `TelemetrySnapshot` | Emitted every active sampling cycle (`500ms` / `1s` / `2s`) |
-| collector-state | { paused: boolean, intervalMs: number } | Emitted when monitoring is paused/resumed or interval changes (UI or Tray) |
-| window-state | { mode, alwaysOnTop, hideOnBlur, shortcut } | Emitted when switching Compact/Expanded mode or pinning Always-on-Top |
-| `alert-raised` | `Alert` | Emitted when a metric breaches its threshold for `durationSecs` |
-| `alert-resolved` | `Alert` | Emitted when an active alert drops below `threshold - 3%` |
-
-### Client-to-Server Commands (`invoke`)
-
-| Command | Parameters | Returns | Description |
-| :--- | :--- | :--- | :--- |
-| `get_initial_history` | — | `InitialHistory` | Returns the 60-point ring buffer, latest snapshot, capacity, and collector state |
-| `kill_process` | `{ pid: u32 }` | `void` | Sends `SIGTERM` / `TerminateProcess` after verifying PID protection rules |
-| get_collector_state | — | CollectorState | Reads current paused flag and intervalMs |
-| get_window_state | — | WindowState | Reads active mode (compact \| expanded), lwaysOnTop, hideOnBlur, and shortcut |
-| set_window_mode | { mode } | WindowState | Switches between Compact Tray Widget (420×620) and Expanded Dashboard (1280×860) |
-| set_always_on_top | { alwaysOnTop: bool } | WindowState | Pins or unpins the window above all other applications |
-| hide_to_tray | — | oid | Hides the frameless window into the system tray and syncs menu state |
-| `set_paused` | `{ paused: bool }` | `CollectorState` | Pauses/resumes sampling and syncs System Tray menu label |
-| `set_refresh_interval` | `{ intervalMs: u64 }` | `CollectorState` | Updates cadence (`500`, `1000`, `2000` ms), wakes collector, and persists config |
-| `set_process_query` | `{ sortBy, filter }` | `void` | Sets backend process sort (`"cpu"` \| `"memory"`) & name/PID filter, waking collector |
-| `get_settings` | — | `Settings` | Returns current alert thresholds, notification cooldown, and tray preferences |
-| `update_settings` | `{ settings }` | `Settings` | Strictly validates, atomically saves, and hot-applies updated settings |
-| `reset_settings` | — | `Settings` | Restores factory defaults and persists them to disk |
-| `get_settings_path` | — | `string` | Resolves the absolute OS path to `settings.json` |
-
-### Structured Error Codes (`AppError`)
-
-Every fallible command serializes errors into `{ code: string, message: string }`:
-
-| Code | Meaning |
-| :--- | :--- |
-| `PROTECTED_PROCESS` | Attempted to terminate kernel/init PID (`0`, `1`, `4`) or SysPulse itself |
-| `PROCESS_NOT_FOUND` | Target PID exited before termination was issued |
-| `KILL_FAILED` | OS denied termination (e.g., elevated/system-owned process) |
-| `INVALID_CONFIG` | Threshold out of `(0, 100]` range or unsupported refresh interval |
-| `SYSINFO` / `IO` / `JSON` / `TAURI` | Underlying subsystem error with human-readable context |
-
----
-
-## 🎨 Design System & Visual Tokens
-
-| Token / Element | Value | Purpose |
-| :--- | :--- | :--- |
-| **Canvas (`--color-base`)** | `#09090B` | Deep OLED-friendly zinc background synchronized with native window frame |
-| **Surface (`--color-card`)** | `#121215` | Elevated telemetry panels, KPI cards, and modal surfaces |
-| **Hairline (`--color-line`)** | `1px solid #27272A` | Crisp structural separation without heavy drop shadows |
-| **Status: Nominal** | `#34D399` (`emerald-400`) | Healthy utilization below warning band |
-| **Status: Elevated** | `#FBBF24` (`amber-400`) | Approaching configured alert threshold (`threshold - 20%`) |
-| **Status: Breached** | `#FB7185` (`rose-400`) | At or above configured alert threshold |
-| **Numeric Typography** | `font-mono tabular-nums` | Fixed-width glyphs ensure live counters never shift layout (`0.00` CLS) |
-
----
-
-## 🚀 Getting Started
+## 📦 Installation & Setup
 
 ### Prerequisites
+- **Rust** `>= 1.82` ([rustup.rs](https://rustup.rs/))
+- **Node.js** `>= 20.x` & **npm** `>= 10.x` ([nodejs.org](https://nodejs.org/))
+- **Platform Webview & Build Tools:**
+  - **Windows 10/11:** WebView2 Runtime (built into Windows) + MSVC Build Tools *or* Rust GNU toolchain (supported out of the box via `src-tauri/build.rs`).
+  - **macOS 11+:** Xcode Command Line Tools (`xcode-select --install`).
+  - **Linux (Debian/Ubuntu):** `libwebkit2gtk-4.1-dev build-essential libssl-dev libayatana-appindicator3-dev librsvg2-dev`.
 
-1. **Rust** (`>= 1.82`): Install via [rustup.rs](https://rustup.rs/)
-2. **Node.js** (`>= 20.x`) & **npm** (`>= 10.x`): Install via [nodejs.org](https://nodejs.org/)
-3. **Platform Native Dependencies:**
-   - **Windows 10/11:** WebView2 Runtime (pre-installed) + Visual Studio C++ Build Tools *or* Rust GNU toolchain (`build.rs` includes an automatic COFF `.rsrc` manifest fallback for `x86_64-pc-windows-gnu`).
-   - **macOS 11+:** Xcode Command Line Tools (`xcode-select --install`).
-   - **Linux (Debian / Ubuntu):**
-     ```bash
-     sudo apt update
-     sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file \
-       libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
-     ```
-
-### 1. Clone & Install Dependencies
-
+### 1. Clone & Install
 ```bash
 git clone https://github.com/Andreyy05/SystemPulse.git
 cd SystemPulse
 npm install
 ```
 
-### 2. Launch in Development Mode
-
-Starts the Vite HMR server and compiles/launches the native Tauri desktop window with live reload:
-
+### 2. Development Mode
+Starts Vite with HMR and launches the frameless Tauri widget with live Rust/React reload:
 ```bash
 npm run tauri dev
 ```
 
-### 3. Build Native Production Binaries
-
-Compiles a stripped, LTO-optimized Rust binary (`opt-level = "s"`, `lto = true`, `strip = true`) bundled with minified frontend assets:
-
+### 3. Build Standalone Production Binary / Installers
 ```bash
+# Standalone ~4.2 MB release executable (src-tauri/target/release/syspulse.exe)
+npx tauri build --no-bundle
+
+# Full platform installers (.exe / .msi / .dmg / .AppImage / .deb)
 npm run tauri build
 ```
 
-| Platform | Generated Artifacts (`src-tauri/target/release/bundle/`) |
-| :--- | :--- |
-| **Windows** | `nsis/SysPulse_0.1.0_x64-setup.exe`, `msi/SysPulse_0.1.0_x64_en-US.msi` |
-| **macOS** | `macos/SysPulse.app`, `dmg/SysPulse_0.1.0_aarch64.dmg` |
-| **Linux** | `appimage/SysPulse_0.1.0_amd64.AppImage`, `deb/SysPulse_0.1.0_amd64.deb` |
+### 4. Automated Verification Suite
+```bash
+# TypeScript strict typecheck + Vite production bundle
+npm run build
+
+# Rust Clippy lints (zero-warnings policy) + 11 unit tests
+cd src-tauri
+cargo clippy -- -D warnings
+cargo test
+```
 
 ---
 
-## ⚙️ Configuration & Persistence
+## ⚙️ Configuration
 
-Preferences are validated and written atomically (`settings.json.tmp` → rename) inside the OS application config directory. Corrupt hand-edited files are automatically backed up to `settings.json.bak` before falling back to safe defaults.
+Preferences are validated and persisted atomically (`settings.json.tmp` → rename) inside your OS application config directory:
 
 - **Windows:** `%APPDATA%\dev.syspulse.desktop\settings.json`
 - **macOS:** `~/Library/Application Support/dev.syspulse.desktop/settings.json`
@@ -252,21 +195,9 @@ Preferences are validated and written atomically (`settings.json.tmp` → rename
 
 ```json
 {
-  "cpu": {
-    "enabled": true,
-    "percent": 85.0,
-    "durationSecs": 5
-  },
-  "memory": {
-    "enabled": true,
-    "percent": 90.0,
-    "durationSecs": 5
-  },
-  "disk": {
-    "enabled": true,
-    "percent": 90.0,
-    "durationSecs": 0
-  },
+  "cpu": { "enabled": true, "percent": 85.0, "durationSecs": 5 },
+  "memory": { "enabled": true, "percent": 90.0, "durationSecs": 5 },
+  "disk": { "enabled": true, "percent": 90.0, "durationSecs": 0 },
   "notificationsEnabled": true,
   "notificationCooldownSecs": 300,
   "closeToTray": true,
@@ -285,75 +216,66 @@ Preferences are validated and written atomically (`settings.json.tmp` → rename
 ```text
 SystemPulse/
 ├── assets/
-│   └── dashboard-preview.svg        # Vector UI preview for documentation
-├── src/                             # Frontend (React 19 + TypeScript + Tailwind CSS v4)
+│   ├── widget-preview.png           # Live Windows 11 Compact Tray Widget screenshot
+│   └── dashboard-preview.svg        # Expanded widescreen dashboard vector preview
+├── docs/
+│   ├── ARCHITECTURE.md              # Threading, SDF tray icon & hysteresis internals
+│   ├── BUILDING.md                  # Cross-platform compilation & LTO sizing guide
+│   ├── CONFIGURATION.md             # settings.json reference & tuning presets
+│   └── IPC.md                       # Events, commands & AppError wire contract
+├── src/                             # React 19 + TypeScript + Tailwind CSS v4
 │   ├── components/
-│   │   ├── AlertBanners.tsx         # Severity-coded threshold breach banners
-│   │   ├── AreaChart.tsx            # Interactive 60s monotone cubic SVG area chart
-│   │   ├── CompactWidget.tsx        # 4-tab frameless tray flyout (Overview/Charts/Procs/Storage)
-│   │   ├── ConfirmKillDialog.tsx    # Accessible modal guard before process termination
-│   │   ├── CpuBreakdown.tsx         # CPU model, clock speed, load avg & per-core bars
-│   │   ├── DisksPanel.tsx           # Mounted volume capacity bars & filesystem metadata
-│   │   ├── Header.tsx               # Sticky host bar, interval selector & pause toggle
-│   │   ├── KpiCard.tsx              # Metric card with status dot, progress & sparkline
-│   │   ├── NetworkPanel.tsx         # Per-interface live RX/TX rates & cumulative totals
-│   │   ├── Panel.tsx                # Shared 1px-bordered card container & empty state
-│   │   ├── ProcessTable.tsx         # Searchable/sortable Top 10 process manager
-│   │   ├── SensorsPanel.tsx         # Categorized CPU/GPU/NVMe thermal sensor grid
-│   │   ├── SettingsModal.tsx        # Threshold, notification cooldown & tray settings UI
-│   │   ├── Sparkline.tsx            # Compact gradient SVG sparkline
-│   │   └── ToastHost.tsx            # Zero-CLS fixed overlay toast notifications
+│   │   ├── AlertBanners.tsx         # Dismissible warning/critical breach banners
+│   │   ├── AreaChart.tsx            # Interactive 60s monotone cubic SVG chart
+│   │   ├── CompactWidget.tsx        # 4-tab frameless tray flyout orchestrator
+│   │   ├── ConfirmKillDialog.tsx    # Modal safety guard for process termination
+│   │   ├── CpuBreakdown.tsx         # CPU model, clock, peak core & per-core grid
+│   │   ├── DisksPanel.tsx           # Mounted volume bars & filesystem metadata
+│   │   ├── ExpandedDashboard.tsx    # 1280x860 widescreen workstation view
+│   │   ├── Header.tsx               # Custom draggable titlebar, pin & mode controls
+│   │   ├── HostStatusStrip.tsx      # Compact OS, uptime & sampling cadence bar
+│   │   ├── KpiCard.tsx              # Expanded-mode KPI card with sparkline
+│   │   ├── MiniKpi.tsx              # Memoized compact 2x2 KPI tile
+│   │   ├── NetworkPanel.tsx         # Active NIC throughput & cumulative totals
+│   │   ├── Panel.tsx                # Shared 1px hairline card container
+│   │   ├── ProcessTable.tsx         # Searchable, groupable Top 10 process manager
+│   │   ├── SensorsPanel.tsx         # Categorized CPU/GPU/NVMe thermal probes
+│   │   ├── SettingsModal.tsx        # Tray, autostart, thresholds & shortcuts modal
+│   │   ├── Sparkline.tsx            # Gradient monotone cubic SVG sparkline
+│   │   ├── ToastHost.tsx            # Fixed overlay action feedback toasts
+│   │   ├── TopProcessesMini.tsx     # Grouped top-consumers summary card
+│   │   └── WidgetFooter.tsx         # Thermal badge, tray dock button & hotkey hint
 │   ├── hooks/
-│   │   ├── useDebounced.ts          # Input debouncing for live process filtering
-│   │   └── useTelemetry.ts          # Event subscription, hydration merge & settings state
+│   │   ├── useDebounced.ts          # Debounced input state hook
+│   │   ├── useKeyboardShortcuts.ts  # In-app tab, pause, mode & settings hotkeys
+│   │   └── useTelemetry.ts          # Event stream subscription & ring-buffer merge
 │   ├── lib/
-│   │   ├── api.ts                   # Typed wrappers around Tauri invoke() and listen()
-│   │   ├── chart.ts                 # Fritsch-Carlson monotone cubic spline path math
-│   │   ├── format.ts                # Byte/rate/uptime formatters & semantic color tokens
-│   │   └── types.ts                 # 1:1 TypeScript mirror of Rust serde structs
-│   ├── App.tsx                      # Root telemetry dashboard orchestration
-│   ├── index.css                    # Tailwind v4 theme tokens & tabular-nums utilities
-│   └── main.tsx                     # React 19 StrictMode entry point
-├── src-tauri/                       # Backend (Rust + Tauri v2)
-│   ├── capabilities/
-│   │   └── default.json             # Least-privilege Tauri v2 window permissions
-│   ├── icons/                       # Multi-resolution .ico, .icns & PNG bundle icons
-│   ├── src/
-│   │   ├── alerts.rs                # Sustained-breach state machine, hysteresis & tests
-│   │   ├── commands.rs              # Tauri #[command] handlers
-│   │   ├── config.rs                # Settings validation, atomic persistence & tests
-│   │   ├── error.rs                 # Serializable thiserror AppError ({ code, message })
-│   │   ├── lib.rs                   # Tauri builder, plugins & close-to-tray window hook
-│   │   ├── main.rs                  # Native binary entry point (windows_subsystem)
-│   │   ├── state.rs                 # Arc<AppState> with RwLock VecDeque(60) & tests
-│   │   ├── telemetry.rs             # sysinfo Collector & non-blocking Tokio polling loop
-│   │   └── tray.rs                  # System tray icon, live tooltip & context menu sync
-│   ├── app-icon.svg                 # Source vector application icon
-│   ├── build.rs                     # Tauri build hook + GNU Windows COFF manifest builder
-│   ├── Cargo.toml                   # Rust dependencies & release LTO optimization flags
-│   └── tauri.conf.json              # Window geometry, dark theme, CSP & bundler config
-├── index.html                       # Application HTML shell
-├── package.json                     # Scripts & frontend dependencies
-├── tsconfig.json                    # Strict TypeScript compiler configuration
-└── vite.config.ts                   # Vite 8 + Tailwind v4 bundler setup
-```
-
----
-
-## 🧪 Verification & Quality Assurance
-
-Run the full frontend and backend verification suite locally:
-
-```bash
-# 1. Strict TypeScript check + production Vite bundle
-npm run build
-
-# 2. Rust Clippy linter (zero warnings policy)
-cd src-tauri
-cargo clippy -- -D warnings
-
-# 3. Unit tests (ring buffer eviction, alert hysteresis & atomic config persistence)
-cargo test
+│   │   ├── api.ts                   # Typed Tauri invoke() & listen() client
+│   │   ├── chart.ts                 # Monotone cubic spline math & series stats
+│   │   ├── format.ts                # Tabular unit formatters & status palette
+│   │   └── types.ts                 # Shared Rust <-> TypeScript wire interfaces
+│   ├── App.tsx                      # Dual-mode (Compact <-> Expanded) root shell
+│   ├── index.css                    # Design tokens (#09090B / #121215 / #27272A)
+│   └── main.tsx                     # React StrictMode bootstrap
+├── CHANGELOG.md                     # Release history (v0.1.0 -> v0.2.0)
+├── CONTRIBUTING.md                  # Local dev & quality-gate workflow
+└── src-tauri/                       # Rust + Tauri v2 Core
+    ├── capabilities/default.json    # Least-privilege window, shortcut & tray ACLs
+    ├── icons/                       # Multi-platform .ico, .icns & PNG icons
+    ├── src/
+    │   ├── alerts.rs                # Sustained breach state machine + unit tests
+    │   ├── commands.rs              # Typed #[tauri::command] handlers
+    │   ├── config.rs                # Settings validation, atomic save + unit tests
+    │   ├── error.rs                 # Serializable AppError + wire format tests
+    │   ├── lib.rs                   # Plugins, Ctrl+Shift+S, autostart & blur-hide
+    │   ├── main.rs                  # Native Windows/Unix entry point
+    │   ├── state.rs                 # Arc<AppState>, RwLock VecDeque(60) + tests
+    │   ├── telemetry.rs             # sysinfo Collector, peak core & polling loop
+    │   ├── tray.rs                  # Tray menu, left-click toggle & work-area dock
+    │   └── tray_icon.rs             # Procedural 32x32 SDF RGBA icon + unit tests
+    ├── build.rs                     # Tauri build + GNU Windows COFF .rsrc fallback
+    ├── Cargo.toml                   # Crate manifest & LTO release profile
+    └── tauri.conf.json              # Frameless 420x620 default window & CSP config
 ```
 
 ---
