@@ -1,17 +1,8 @@
-//! System tray & frameless popover window orchestration:
-//! - Procedural anti-aliased 32x32 RGBA tray icon (Emerald / Amber / Rose / Zinc)
-//!   with a live bottom utilization bar
-//! - Left-click toggle & bottom-right tray-corner docking (`work_area` aware)
-//! - Seamless switching between Compact Tray Widget (420x620) and Expanded
-//!   Full Dashboard (1280x860)
+//! System tray & frameless popover window orchestration.
 
-use std::sync::{
-    atomic::Ordering,
-    Arc, Mutex,
-};
+use std::sync::{atomic::Ordering, Arc, Mutex};
 
 use tauri::{
-    image::Image,
     menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, Size, WebviewWindow, Wry,
@@ -21,6 +12,7 @@ use crate::{
     config::{Settings, WindowMode},
     state::{epoch_ms, AppState, GLOBAL_SHORTCUT_DISPLAY},
     telemetry::TelemetrySnapshot,
+    tray_icon::{render_tray_icon, TrayTone},
 };
 
 pub const TRAY_ID: &str = "syspulse-tray";
@@ -34,26 +26,6 @@ pub const EXPANDED_WIDTH: f64 = 1280.0;
 pub const EXPANDED_HEIGHT: f64 = 860.0;
 const TRAY_MARGIN_LOGICAL: f64 = 12.0;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TrayTone {
-    Nominal,
-    Elevated,
-    Critical,
-    Paused,
-}
-
-impl TrayTone {
-    fn rgb(self) -> [u8; 3] {
-        match self {
-            TrayTone::Nominal => [52, 211, 153],  // #34D399 emerald-400
-            TrayTone::Elevated => [251, 191, 36], // #FBBF24 amber-400
-            TrayTone::Critical => [251, 113, 133], // #FB7185 rose-400
-            TrayTone::Paused => [161, 161, 170],  // #A1A1AA zinc-400
-        }
-    }
-}
-
-/// Menu items and last rendered icon state.
 pub struct TrayHandles {
     readout: MenuItem<Wry>,
     toggle: MenuItem<Wry>,
@@ -71,6 +43,7 @@ pub fn init(app: &AppHandle, state: &AppState) -> tauri::Result<()> {
         WindowMode::Expanded => "Switch to Compact Tray Widget",
     };
     let mode = MenuItem::with_id(app, "mode", mode_label, true, None::<&str>)?;
+    let snap = MenuItem::with_id(app, "snap", "Snap Widget to Tray Corner", true, None::<&str>)?;
     let pause = MenuItem::with_id(app, "pause", "Pause Monitoring", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit SysPulse", true, None::<&str>)?;
 
@@ -81,6 +54,7 @@ pub fn init(app: &AppHandle, state: &AppState) -> tauri::Result<()> {
             &PredefinedMenuItem::separator(app)?,
             &toggle,
             &mode,
+            &snap,
             &pause,
             &PredefinedMenuItem::separator(app)?,
             &quit,
@@ -104,6 +78,7 @@ pub fn init(app: &AppHandle, state: &AppState) -> tauri::Result<()> {
                 };
                 apply_window_mode(app, &st, next, true);
             }
+            "snap" => snap_window_to_tray(app),
             "pause" => toggle_pause(app),
             "quit" => app.exit(0),
             _ => {}
@@ -150,7 +125,6 @@ fn tone_for(snap: &TelemetrySnapshot, settings: &Settings, paused: bool) -> (Tra
     (TrayTone::Nominal, bucket)
 }
 
-/// Refreshes the tooltip, readout menu item and dynamic tray icon. Called every tick.
 pub fn update_readout(app: &AppHandle, snap: &TelemetrySnapshot, settings: &Settings) {
     let paused = app
         .try_state::<Arc<AppState>>()
@@ -218,8 +192,6 @@ pub fn sync_pause_label(app: &AppHandle, paused: bool) {
     }
 }
 
-/// Docks the compact widget into the bottom-right corner of the monitor's usable work area
-/// (immediately above the Windows system tray / taskbar).
 pub fn position_near_tray(window: &WebviewWindow) {
     let monitor = window
         .current_monitor()
@@ -241,14 +213,21 @@ pub fn position_near_tray(window: &WebviewWindow) {
 
     let x = work.position.x + work.size.width as i32 - outer.width as i32 - margin;
     #[cfg(target_os = "macos")]
-    let y = work.position.y + margin; // Top-right under macOS menu bar
+    let y = work.position.y + margin;
     #[cfg(not(target_os = "macos"))]
     let y = work.position.y + work.size.height as i32 - outer.height as i32 - margin;
 
-    let _ = window.set_position(PhysicalPosition::new(x.max(work.position.x), y.max(work.position.y)));
+    let _ = window.set_position(PhysicalPosition::new(
+        x.max(work.position.x),
+        y.max(work.position.y),
+    ));
 }
 
-/// Applies Compact (420x620 tray flyout) or Expanded (1280x860 centered dashboard) geometry.
+pub fn snap_window_to_tray(app: &AppHandle) {
+    let state = app.state::<Arc<AppState>>();
+    apply_window_mode(app, &state, WindowMode::Compact, true);
+}
+
 pub fn apply_window_mode(app: &AppHandle, state: &AppState, mode: WindowMode, focus_after: bool) {
     state
         .is_expanded
@@ -308,7 +287,8 @@ pub fn toggle_window(app: &AppHandle) {
         let is_min = w.is_minimized().unwrap_or(false);
         let is_vis = w.is_visible().unwrap_or(false);
         let is_foc = w.is_focused().unwrap_or(false);
-        let recently_shown = epoch_ms().saturating_sub(state.last_shown_ms.load(Ordering::Relaxed)) < 220;
+        let recently_shown =
+            epoch_ms().saturating_sub(state.last_shown_ms.load(Ordering::Relaxed)) < 220;
 
         if is_vis && !is_min && (is_foc || recently_shown) {
             hide_window(app);
@@ -324,138 +304,9 @@ fn toggle_pause(app: &AppHandle) {
     set_paused(app, &state, paused);
 }
 
-/// Single source of truth for pausing (used by tray and IPC command).
 pub fn set_paused(app: &AppHandle, state: &AppState, paused: bool) {
     state.paused.store(paused, Ordering::Relaxed);
     state.wake.notify_one();
     sync_pause_label(app, paused);
     let _ = app.emit(COLLECTOR_STATE_EVENT, state.collector_state());
-}
-
-// ---------------------------------------------------------------------------
-// Procedural 32x32 anti-aliased RGBA icon generator
-// ---------------------------------------------------------------------------
-
-fn dist_to_segment(px: f32, py: f32, ax: f32, ay: f32, bx: f32, by: f32) -> f32 {
-    let vx = bx - ax;
-    let vy = by - ay;
-    let wx = px - ax;
-    let wy = py - ay;
-    let len_sq = vx * vx + vy * vy;
-    let t = if len_sq > 0.0 {
-        ((wx * vx + wy * vy) / len_sq).clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
-    let dx = px - (ax + t * vx);
-    let dy = py - (ay + t * vy);
-    (dx * dx + dy * dy).sqrt()
-}
-
-fn rounded_rect_sdf(px: f32, py: f32, cx: f32, cy: f32, half_w: f32, half_h: f32, r: f32) -> f32 {
-    let qx = (px - cx).abs() - (half_w - r);
-    let qy = (py - cy).abs() - (half_h - r);
-    let out = (qx.max(0.0).powi(2) + qy.max(0.0).powi(2)).sqrt();
-    out + qx.max(qy).min(0.0) - r
-}
-
-fn blend(dst: &mut [u8], src: [u8; 3], alpha: f32) {
-    let a = alpha.clamp(0.0, 1.0);
-    if a <= 0.0 {
-        return;
-    }
-    let inv = 1.0 - a;
-    dst[0] = (src[0] as f32 * a + dst[0] as f32 * inv).round() as u8;
-    dst[1] = (src[1] as f32 * a + dst[1] as f32 * inv).round() as u8;
-    dst[2] = (src[2] as f32 * a + dst[2] as f32 * inv).round() as u8;
-    dst[3] = ((a + (dst[3] as f32 / 255.0) * inv) * 255.0).round() as u8;
-}
-
-pub fn render_tray_icon(tone: TrayTone, load_bucket: u8) -> Image<'static> {
-    const SIZE: usize = 32;
-    const PTS: &[(f32, f32)] = &[
-        (5.5, 15.5),
-        (10.5, 15.5),
-        (13.5, 7.5),
-        (17.5, 22.0),
-        (20.8, 12.0),
-        (23.2, 15.5),
-        (26.5, 15.5),
-    ];
-
-    let accent = tone.rgb();
-    let border_rgb = if tone == TrayTone::Critical {
-        [159, 18, 57] // rose-tinted border on alert
-    } else {
-        [46, 46, 52] // #2E2E34
-    };
-    let fill_px = 6.0 + (load_bucket.min(10) as f32) * 2.0; // 6..=26
-
-    let mut rgba = vec![0u8; SIZE * SIZE * 4];
-
-    for y in 0..SIZE {
-        for x in 0..SIZE {
-            let px = x as f32 + 0.5;
-            let py = y as f32 + 0.5;
-            let cell = &mut rgba[(y * SIZE + x) * 4..(y * SIZE + x + 1) * 4];
-
-            // 1. Rounded squircle badge
-            let d_box = rounded_rect_sdf(px, py, 16.0, 16.0, 14.5, 14.5, 7.0);
-            let bg_alpha = (0.5 - d_box).clamp(0.0, 1.0);
-            if bg_alpha <= 0.0 {
-                continue;
-            }
-            blend(cell, [15, 15, 18], bg_alpha);
-
-            // 1px inner border
-            let border_alpha = (1.1 - (d_box + 0.6).abs()).clamp(0.0, 1.0) * bg_alpha;
-            blend(cell, border_rgb, border_alpha);
-
-            // 2. Bottom mini load gauge (y in 25.5..27.5, x in 6..26)
-            if (25.2..=27.3).contains(&py) && (6.0..=26.0).contains(&px) {
-                blend(cell, [39, 39, 42], 0.9);
-                if px <= fill_px {
-                    blend(cell, accent, 0.95);
-                }
-            }
-
-            // 3. Anti-aliased ECG pulse waveform + soft glow
-            let mut min_d = f32::MAX;
-            for seg in PTS.windows(2) {
-                let d = dist_to_segment(px, py, seg[0].0, seg[0].1, seg[1].0, seg[1].1);
-                if d < min_d {
-                    min_d = d;
-                }
-            }
-            let glow = ((3.2 - min_d) / 3.2).clamp(0.0, 1.0) * 0.22;
-            blend(cell, accent, glow);
-            let stroke = (1.65 - min_d).clamp(0.0, 1.0);
-            blend(cell, accent, stroke);
-        }
-    }
-
-    Image::new_owned(rgba, SIZE as u32, SIZE as u32)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn renders_valid_32x32_rgba_tray_icons_for_all_tones() {
-        for tone in [
-            TrayTone::Nominal,
-            TrayTone::Elevated,
-            TrayTone::Critical,
-            TrayTone::Paused,
-        ] {
-            let icon = render_tray_icon(tone, 5);
-            assert_eq!(icon.width(), 32);
-            assert_eq!(icon.height(), 32);
-            assert_eq!(icon.rgba().len(), 32 * 32 * 4);
-            // Center pixel inside squircle must be opaque.
-            let center_alpha = icon.rgba()[(16 * 32 + 16) * 4 + 3];
-            assert_eq!(center_alpha, 255);
-        }
-    }
 }
