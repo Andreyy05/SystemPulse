@@ -671,7 +671,7 @@ pub fn spawn_collector(app: AppHandle, state: Arc<AppState>) {
                         alerts::dispatch(&app, &settings, transitions);
 
                         state.push_history(HistoryPoint::from(&snapshot)).await;
-                        tray::update_readout(&app, &snapshot);
+                        tray::update_readout(&app, &snapshot, &settings);
                         if let Err(err) = app.emit(TELEMETRY_EVENT, &snapshot) {
                             log::warn!("failed to emit telemetry: {err}");
                         }
