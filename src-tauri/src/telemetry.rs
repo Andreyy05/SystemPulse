@@ -77,6 +77,7 @@ pub struct SystemInfo {
 #[serde(rename_all = "camelCase")]
 pub struct CpuMetrics {
     pub usage: f32,
+    pub peak_core: f32,
     pub per_core: Vec<f32>,
     pub brand: String,
     pub vendor: String,
@@ -386,9 +387,12 @@ impl Collector {
             .filter(|l| l.one > 0.0 || l.five > 0.0 || l.fifteen > 0.0)
             .map(|l| LoadAverage { one: l.one, five: l.five, fifteen: l.fifteen });
 
+        let per_core: Vec<f32> = cpus.iter().map(|c| c.usage().clamp(0.0, 100.0)).collect();
+        let peak_core = per_core.iter().copied().fold(0.0_f32, f32::max);
         CpuMetrics {
             usage: self.sys.global_cpu_usage().clamp(0.0, 100.0),
-            per_core: cpus.iter().map(|c| c.usage().clamp(0.0, 100.0)).collect(),
+            peak_core,
+            per_core,
             brand: self.info.brand.clone(),
             vendor: self.info.vendor.clone(),
             frequency_mhz,
@@ -691,4 +695,25 @@ pub fn spawn_collector(app: AppHandle, state: Arc<AppState>) {
             }
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn classifies_hardware_sensor_labels_accurately() {
+        assert_eq!(classify_sensor("CPU Package"), SensorKind::Cpu);
+        assert_eq!(classify_sensor("k10temp Tctl"), SensorKind::Cpu);
+        assert_eq!(classify_sensor("NVIDIA GeForce RTX 4070"), SensorKind::Gpu);
+        assert_eq!(classify_sensor("amdgpu edge"), SensorKind::Gpu);
+        assert_eq!(classify_sensor("NVMe Composite"), SensorKind::Storage);
+        assert_eq!(classify_sensor("ACPI Thermal Zone"), SensorKind::Other);
+    }
+
+    #[test]
+    fn handles_zero_denominator_in_percent() {
+        assert_eq!(percent(0, 0), 0.0);
+        assert_eq!(percent(512, 1024), 50.0);
+    }
 }
