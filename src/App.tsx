@@ -1,40 +1,16 @@
 import { useCallback, useMemo, useRef, useState } from "react";
-import {
-  Activity,
-  ArrowDown,
-  ArrowUp,
-  Cpu,
-  Gauge,
-  HardDrive,
-  MemoryStick,
-  Monitor,
-  Network,
-} from "lucide-react";
+import { Activity, Monitor } from "lucide-react";
 import { useTelemetry } from "./hooks/useTelemetry";
+import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import { Header } from "./components/Header";
-import { CompactWidget } from "./components/CompactWidget";
-import { AlertBanners } from "./components/AlertBanners";
-import { KpiCard } from "./components/KpiCard";
-import { Panel } from "./components/Panel";
-import { AreaChart, type Series } from "./components/AreaChart";
-import { CpuBreakdown } from "./components/CpuBreakdown";
-import { DisksPanel } from "./components/DisksPanel";
-import { SensorsPanel } from "./components/SensorsPanel";
-import { NetworkPanel } from "./components/NetworkPanel";
-import { ProcessTable } from "./components/ProcessTable";
+import { CompactWidget, WIDGET_TAB_IDS, type WidgetTab } from "./components/CompactWidget";
+import { ExpandedDashboard } from "./components/ExpandedDashboard";
+import { type Series } from "./components/AreaChart";
 import { SettingsModal } from "./components/SettingsModal";
 import { ToastHost, type ToastItem, type ToastKind } from "./components/ToastHost";
 import { toAppError } from "./lib/api";
 import type { Alert, Settings } from "./lib/types";
-import {
-  formatBytes,
-  formatMhz,
-  formatPercent,
-  formatRate,
-  STATUS_STYLES,
-  statusFor,
-  type Status,
-} from "./lib/format";
+import { formatPercent, STATUS_STYLES, statusFor, type Status } from "./lib/format";
 
 const alertKey = (a: Alert) => `${a.id}@${a.raisedAt}`;
 
@@ -57,6 +33,7 @@ export default function App() {
   } = useTelemetry();
 
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [widgetTab, setWidgetTab] = useState<WidgetTab>("overview");
   const [dismissedAlerts, setDismissedAlerts] = useState<Set<string>>(() => new Set());
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const toastIdRef = useRef(0);
@@ -126,6 +103,10 @@ export default function App() {
     return fresh;
   }, [resetSettings, pushToast]);
 
+  const handleRestoreAlerts = useCallback(() => {
+    setDismissedAlerts(new Set());
+  }, []);
+
   const handleDismissAlert = useCallback((a: Alert) => {
     setDismissedAlerts((prev) => {
       const next = new Set(prev);
@@ -133,6 +114,20 @@ export default function App() {
       return next;
     });
   }, []);
+
+  useKeyboardShortcuts({
+    disabled: settingsOpen,
+    onSelectTab:
+      windowState.mode === "compact"
+        ? (idx) => {
+            const next = WIDGET_TAB_IDS[idx];
+            if (next) setWidgetTab(next);
+          }
+        : undefined,
+    onTogglePause: handleTogglePause,
+    onOpenSettings: () => setSettingsOpen(true),
+    onToggleMode: handleToggleMode,
+  });
 
   const cpuThreshold = settings?.cpu.percent ?? 85;
   const memThreshold = settings?.memory.percent ?? 90;
@@ -230,6 +225,7 @@ export default function App() {
         onInterval={handleInterval}
         onToggleMode={handleToggleMode}
         onToggleAlwaysOnTop={handleToggleAlwaysOnTop}
+        onRestoreAlerts={handleRestoreAlerts}
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
@@ -259,6 +255,8 @@ export default function App() {
         </div>
       ) : windowState.mode === "compact" ? (
         <CompactWidget
+          tab={widgetTab}
+          onTabChange={setWidgetTab}
           latest={latest}
           capacity={capacity}
           collector={collector}
@@ -279,207 +277,25 @@ export default function App() {
           onNotify={pushToast}
         />
       ) : (
-        <main className="mx-auto flex min-h-0 w-full max-w-[1600px] flex-1 flex-col gap-4 overflow-y-auto p-5">
-          <AlertBanners alerts={visibleAlerts} onDismiss={handleDismissAlert} />
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <KpiCard
-              label="CPU Usage"
-              icon={<Cpu />}
-              value={(latest?.cpu.usage ?? 0).toFixed(1)}
-              unit="%"
-              status={cpuStatus}
-              progress={latest?.cpu.usage ?? 0}
-              spark={seriesData.cpu}
-              sparkMax={100}
-              slots={capacity}
-              detail={
-                latest
-                  ? `${latest.cpu.physicalCores ?? latest.cpu.logicalCores} cores · ${formatMhz(latest.cpu.frequencyMhz)}`
-                  : "—"
-              }
-              footer={latest?.cpu.brand || "Processor"}
-            />
-
-            <KpiCard
-              label="Memory"
-              icon={<MemoryStick />}
-              value={(latest?.memory.usagePercent ?? 0).toFixed(1)}
-              unit="%"
-              status={memStatus}
-              progress={latest?.memory.usagePercent ?? 0}
-              spark={seriesData.memory}
-              sparkMax={100}
-              slots={capacity}
-              detail={
-                latest
-                  ? `${formatBytes(latest.memory.used)} / ${formatBytes(latest.memory.total)}`
-                  : "—"
-              }
-              footer={
-                latest
-                  ? latest.memory.swapTotal > 0
-                    ? `Swap ${formatBytes(latest.memory.swapUsed)} / ${formatBytes(latest.memory.swapTotal)} (${latest.memory.swapPercent.toFixed(0)}%)`
-                    : `${formatBytes(latest.memory.available)} available`
-                  : "—"
-              }
-            />
-
-            <KpiCard
-              label={primaryDisk ? `Primary Disk (${primaryDisk.mountPoint})` : "Primary Disk"}
-              icon={<HardDrive />}
-              value={(primaryDisk?.usagePercent ?? 0).toFixed(1)}
-              unit="%"
-              status={diskStatus}
-              progress={primaryDisk?.usagePercent ?? 0}
-              spark={seriesData.disk}
-              sparkMax={100}
-              slots={capacity}
-              detail={
-                primaryDisk
-                  ? `${formatBytes(primaryDisk.used)} / ${formatBytes(primaryDisk.total)}`
-                  : "No disk detected"
-              }
-              footer={
-                primaryDisk
-                  ? `${formatBytes(primaryDisk.available)} free · ${primaryDisk.fileSystem} (${primaryDisk.kind})`
-                  : "—"
-              }
-            />
-
-            <KpiCard
-              label="Network Throughput"
-              icon={<Network />}
-              value={formatRate(latest?.network.rxPerSec ?? 0)}
-              status="ok"
-              sparkColor="#22D3EE"
-              spark={seriesData.netCombined}
-              slots={capacity}
-              detail={
-                <span className="metric inline-flex items-center gap-3">
-                  <span className="inline-flex items-center gap-1 text-emerald-400">
-                    <ArrowDown className="h-3 w-3" />
-                    {formatRate(latest?.network.rxPerSec ?? 0)}
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-cyan-400">
-                    <ArrowUp className="h-3 w-3" />
-                    {formatRate(latest?.network.txPerSec ?? 0)}
-                  </span>
-                </span>
-              }
-              footer={
-                latest
-                  ? `Total ↓ ${formatBytes(latest.network.totalRx)} · ↑ ${formatBytes(latest.network.totalTx)}`
-                  : "—"
-              }
-            />
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <Panel
-              title="CPU Load History"
-              icon={<Gauge />}
-              actions={
-                <div className="metric flex items-center gap-3 text-[11px] text-zinc-500">
-                  {settings?.cpu.enabled && (
-                    <span className="text-rose-400/80">alert ≥ {cpuThreshold}%</span>
-                  )}
-                  <span>{windowSeconds}s window</span>
-                </div>
-              }
-            >
-              <AreaChart
-                series={cpuChartSeries}
-                timestamps={seriesData.timestamps}
-                slots={capacity}
-                max={100}
-                height={176}
-                threshold={settings?.cpu.enabled ? cpuThreshold : undefined}
-              />
-              {latest && <CpuBreakdown cpu={latest.cpu} threshold={cpuThreshold} />}
-            </Panel>
-
-            <Panel
-              title="Memory & Swap History"
-              icon={<MemoryStick />}
-              actions={
-                <div className="metric flex items-center gap-3 text-[11px] text-zinc-500">
-                  <span className="inline-flex items-center gap-1 text-sky-400">
-                    <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
-                    RAM
-                  </span>
-                  {latest && latest.memory.swapTotal > 0 && (
-                    <span className="inline-flex items-center gap-1 text-violet-400">
-                      <span className="h-1.5 w-1.5 rounded-full bg-violet-400" />
-                      Swap
-                    </span>
-                  )}
-                  <span>{windowSeconds}s window</span>
-                </div>
-              }
-            >
-              <AreaChart
-                series={memChartSeries}
-                timestamps={seriesData.timestamps}
-                slots={capacity}
-                max={100}
-                height={176}
-                threshold={settings?.memory.enabled ? memThreshold : undefined}
-              />
-              {latest && (
-                <div className="metric mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3 text-[11px] sm:grid-cols-4">
-                  <div className="rounded border border-line/80 bg-base/70 px-2.5 py-1.5">
-                    <div className="text-zinc-600">Used RAM</div>
-                    <div className="text-zinc-200">{formatBytes(latest.memory.used)}</div>
-                  </div>
-                  <div className="rounded border border-line/80 bg-base/70 px-2.5 py-1.5">
-                    <div className="text-zinc-600">Available</div>
-                    <div className="text-zinc-200">{formatBytes(latest.memory.available)}</div>
-                  </div>
-                  <div className="rounded border border-line/80 bg-base/70 px-2.5 py-1.5">
-                    <div className="text-zinc-600">Total RAM</div>
-                    <div className="text-zinc-200">{formatBytes(latest.memory.total)}</div>
-                  </div>
-                  <div className="rounded border border-line/80 bg-base/70 px-2.5 py-1.5">
-                    <div className="text-zinc-600">Swap Used</div>
-                    <div className="text-zinc-200">
-                      {latest.memory.swapTotal > 0
-                        ? `${formatBytes(latest.memory.swapUsed)} (${latest.memory.swapPercent.toFixed(0)}%)`
-                        : "Disabled"}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </Panel>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-            <div className="flex flex-col gap-4 xl:col-span-5">
-              <DisksPanel disks={latest?.disks ?? []} threshold={diskThreshold} />
-              <SensorsPanel sensors={latest?.temperatures ?? []} />
-              <NetworkPanel
-                network={
-                  latest?.network ?? {
-                    rxPerSec: 0,
-                    txPerSec: 0,
-                    totalRx: 0,
-                    totalTx: 0,
-                    interfaces: [],
-                  }
-                }
-              />
-            </div>
-
-            <div className="xl:col-span-7">
-              <ProcessTable
-                processes={latest?.processes ?? []}
-                totalCount={latest?.processCount ?? 0}
-                cpuThreshold={cpuThreshold}
-                onNotify={pushToast}
-              />
-            </div>
-          </div>
-        </main>
+        <ExpandedDashboard
+          latest={latest}
+          capacity={capacity}
+          windowSeconds={windowSeconds}
+          settings={settings}
+          visibleAlerts={visibleAlerts}
+          primaryDisk={primaryDisk}
+          cpuStatus={cpuStatus}
+          memStatus={memStatus}
+          diskStatus={diskStatus}
+          cpuThreshold={cpuThreshold}
+          memThreshold={memThreshold}
+          diskThreshold={diskThreshold}
+          seriesData={seriesData}
+          cpuChartSeries={cpuChartSeries}
+          memChartSeries={memChartSeries}
+          onDismissAlert={handleDismissAlert}
+          onNotify={pushToast}
+        />
       )}
 
       <SettingsModal
